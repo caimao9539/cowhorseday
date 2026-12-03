@@ -109,10 +109,10 @@
   }
 
   function rollNewBossHp() {
-    // 老板皮糙肉厚不易被 KO：随机血量在 5000 ~ 28000 之间
-    const maxHp = Math.round((5000 + Math.random() * 23000) / 500) * 500;
-    const ratio = (maxHp - 5000) / 23000;
-    const barWidth = Math.round(64 + ratio * 56); // 64px ~ 120px
+    // 老板超级耐揍：随机血量在 12000 ~ 60000 之间，血条视觉长度 90 ~ 168px
+    const maxHp = Math.round((12000 + Math.random() * 48000) / 1000) * 1000;
+    const ratio = (maxHp - 12000) / 48000;
+    const barWidth = Math.round(90 + ratio * 78); // 90px ~ 168px
     bossState.maxHp = maxHp;
     bossState.hp = maxHp;
     bossState.ghostHp = maxHp;
@@ -675,8 +675,8 @@
     if (!isVisible) return;
 
     const barW = bossState.barWidth;
-    const barH = 7;
-    const x = Math.max(8, BOSS_BASE_X - barW / 2 + 8);
+    const barH = 8;
+    const x = 10;
     const y = 6;
 
     const hpRatio = Math.max(0, Math.min(1, bossState.hp / bossState.maxHp));
