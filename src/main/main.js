@@ -33,7 +33,7 @@ let lastEarningState = null;
 // 牵牛绳滑出/缩回状态
 const WIDGET_W = 380;
 const WIDGET_H = 260;
-const ANCHOR_W = 148;
+const ANCHOR_W = 156;
 const ANCHOR_H = 44;
 let isWidgetExpanded = false;
 let isWidgetHovered = false;

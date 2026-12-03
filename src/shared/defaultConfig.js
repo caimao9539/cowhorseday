@@ -30,7 +30,8 @@ const DEFAULT_CONFIG = {
   // 挂件窗口与交互
   alwaysOnTop: true,            // 窗口置顶
   bossKey: 'CommandOrControl+Shift+H', // 老板键（一键隐藏/显示）
-  enableSpiderHide: true,       // 启用蜘蛛丝锚点隐藏模式（隐藏到桌面任意位置，触达滑出到屏幕中间）
+  enableSpiderHide: true,       // 启用小牛锚点 + 牵牛绳隐藏模式（隐藏到桌面任意位置，触发后拉出挂件）
+  cowActionTheme: 'keyboard',   // 小牛桌面动画样式: 'keyboard' | 'farming' | 'writing' | 'bricklaying'
   anchorTriggerMode: 'dblclick_or_longpress', // 锚点触发弹出方式: 'dblclick_or_longpress' | 'dblclick' | 'longpress' | 'hover'
   slideMode: 'spring',          // 滑动方式: 'spring' | 'linear' | 'swing' | 'instant'
   autoRetract: true,            // 鼠标离开挂件后自动缩回锚点

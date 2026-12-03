@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>牛马一天 - 小牛桌面图标</title>
+  <title>牛马一天 - 小牛桌面动画图标</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body {
@@ -16,18 +16,18 @@
       justify-content: center;
     }
     .cow-pill {
-      width: 142px;
-      height: 38px;
-      padding: 0 9px 0 5px;
+      width: 150px;
+      height: 40px;
+      padding: 0 10px 0 4px;
       border-radius: 999px;
-      background: linear-gradient(135deg, rgba(22, 26, 38, 0.9), rgba(14, 17, 26, 0.94));
+      background: linear-gradient(135deg, rgba(22, 26, 38, 0.92), rgba(14, 17, 26, 0.95));
       border: 1.5px solid rgba(251, 191, 36, 0.55);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       cursor: pointer;
-      opacity: 0.88;
+      opacity: 0.92;
       transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
     .cow-pill:hover {
@@ -41,17 +41,19 @@
       border-color: #ef4444;
       box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
     }
-    .cow-avatar {
-      width: 28px;
-      height: 28px;
+    .cow-stage {
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      background: rgba(251, 191, 36, 0.16);
+      background: radial-gradient(circle at 35% 30%, rgba(251, 191, 36, 0.2), rgba(30, 41, 59, 0.85));
       border: 1px solid rgba(251, 191, 36, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
+      overflow: hidden;
       flex-shrink: 0;
+    }
+    #cowCanvas {
+      width: 34px;
+      height: 34px;
+      display: block;
     }
     .cow-info {
       display: flex;
@@ -78,7 +80,9 @@
 </head>
 <body>
   <div class="cow-pill" id="anchorOrb" title="双击或长按左键弹出挂件（按住拖动可移位）">
-    <div class="cow-avatar">🐮</div>
+    <div class="cow-stage">
+      <canvas id="cowCanvas" width="34" height="34"></canvas>
+    </div>
     <div class="cow-info">
       <div class="today-val" id="todayVal">¥0.00</div>
       <div class="minute-val" id="minuteVal">¥0.00/分</div>
@@ -89,7 +93,18 @@
     const orb = document.getElementById('anchorOrb');
     const elTodayVal = document.getElementById('todayVal');
     const elMinuteVal = document.getElementById('minuteVal');
+    const canvas = document.getElementById('cowCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const dpr = window.devicePixelRatio || 1;
+    const S = 34;
+    canvas.width = S * dpr;
+    canvas.height = S * dpr;
+    ctx.scale(dpr, dpr);
+
     let triggerMode = 'dblclick_or_longpress';
+    let cowTheme = 'keyboard'; // 'keyboard' | 'farming' | 'writing' | 'bricklaying'
+    let isEarning = true;
 
     let hoverTimer = null;
     let longPressTimer = null;
@@ -100,11 +115,23 @@
 
     function applySnapshot(snap) {
       if (!snap) return;
+      isEarning = Boolean(snap.isEarning);
       elTodayVal.textContent = `¥${Number(snap.todayEarned || 0).toLocaleString('zh-CN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`;
       elMinuteVal.textContent = `¥${Number(snap.perMinute || 0).toFixed(2)}/分`;
+    }
+
+    function applyConfig(cfg) {
+      if (!cfg) return;
+      if (cfg.anchorTriggerMode) {
+        triggerMode = cfg.anchorTriggerMode;
+        updateTooltip();
+      }
+      if (cfg.cowActionTheme) {
+        cowTheme = cfg.cowActionTheme;
+      }
     }
 
     function supportsHover() {
@@ -127,19 +154,198 @@
       orb.title = map[triggerMode] || map.dblclick_or_longpress;
     }
 
+    // ==================== Q版小牛劳作动画绘制 ====================
+
+    function drawCowHead(cx, cy, bobY, hatType = null) {
+      ctx.save();
+      ctx.translate(cx, cy + bobY);
+
+      // 小牛耳朵
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.ellipse(-9, -3, 3.2, 2, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(9, -3, 3.2, 2, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 弯弯小牛角
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(-6, -7.5, 2.3, Math.PI * 0.6, Math.PI * 1.9);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(6, -7.5, 2.3, Math.PI * 1.1, Math.PI * 0.4);
+      ctx.fill();
+
+      // 牛头主体（奶牛白+黑斑）
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, -1, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(4, -4, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 粉嫩牛鼻子 + 金色小鼻环
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.ellipse(0, 3.5, 5.2, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 5.8, 1.8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 认真的小眼睛
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-2.8, -1.5, 1.1, 0, Math.PI * 2);
+      ctx.arc(2.8, -1.5, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 专属帽子（农夫草帽 / 砌砖安全帽）
+      if (hatType === 'straw') {
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.ellipse(0, -7, 9.5, 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ca8a04';
+        ctx.beginPath();
+        ctx.arc(0, -7.5, 4.5, Math.PI, Math.PI * 2);
+        ctx.fill();
+      } else if (hatType === 'helmet') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, -5.5, 6.2, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-7.5, -6, 15, 2);
+      }
+
+      ctx.restore();
+    }
+
+    let t = 0;
+    function renderCow() {
+      const speed = isEarning ? 0.14 : 0.05;
+      t += speed;
+      ctx.clearRect(0, 0, S, S);
+
+      if (cowTheme === 'keyboard') {
+        // 💻 小牛打键盘：左右蹄交替狂敲 + 笔记本屏幕闪光
+        const bob = Math.sin(t * 2) * 0.8;
+        drawCowHead(17, 13, bob);
+
+        // 笔记本电脑屏幕与键盘底座
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(9, 21, 16, 4);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(7, 25, 20, 4);
+
+        // 左右前蹄交替敲击
+        const leftTap = Math.sin(t * 4.5) > 0 ? -2.2 : 0.6;
+        const rightTap = Math.sin(t * 4.5) <= 0 ? -2.2 : 0.6;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(12, 24 + leftTap, 2.3, 0, Math.PI * 2);
+        ctx.arc(22, 24 + rightTap, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 键盘火星
+        if (Math.sin(t * 4.5) > 0.7) {
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(10, 19, 2, 2);
+          ctx.fillRect(22, 18, 2, 2);
+        }
+      } else if (cowTheme === 'farming') {
+        // 🌾 小牛耕田：草帽小牛拉犁向前走 + 身后翻土块
+        const step = Math.sin(t * 2.5);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(0, 26, S, 8); // 泥土地
+
+        // 滚动小土块
+        const clodX = ((t * 14) % 18);
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.arc(24 + (clodX % 8), 26 - Math.abs(Math.sin(t * 2)) * 3, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 犁头
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(18, 22);
+        ctx.lineTo(26, 27);
+        ctx.stroke();
+
+        drawCowHead(14, 14, Math.abs(step) * -1.4, 'straw');
+
+        // 迈步小蹄子
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(10 + step * 2.5, 25, 2.2, 0, Math.PI * 2);
+        ctx.arc(18 - step * 2.5, 25, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (cowTheme === 'writing') {
+        // ✍️ 小牛奋笔疾书：伏案握大笔刷刷刷
+        const scribble = Math.sin(t * 4.2);
+        drawCowHead(15, 13, Math.sin(t * 2) * 0.7);
+
+        // 白色纸张
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(7, 24, 20, 6);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(10, 27);
+        ctx.lineTo(18 + scribble * 4, 27);
+        ctx.stroke();
+
+        // 大铅笔快速左右挥舞
+        ctx.save();
+        ctx.translate(21 + scribble * 2.8, 22);
+        ctx.rotate(0.45 + scribble * 0.25);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-1.5, -8, 3, 11);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(-1.5, 3);
+        ctx.lineTo(1.5, 3);
+        ctx.lineTo(0, 6);
+        ctx.fill();
+        ctx.restore();
+      } else if (cowTheme === 'bricklaying') {
+        // 🧱 小牛砌砖：戴黄色安全帽一上一下码红砖
+        const cycle = (Math.sin(t * 2.4) + 1) / 2; // 0 ~ 1
+        drawCowHead(14, 13, (cycle - 0.5) * 1.5, 'helmet');
+
+        // 底部已砌好的小砖墙
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(19, 25, 8, 4);
+        ctx.fillRect(23, 21, 8, 4);
+        ctx.strokeStyle = '#fecaca';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(19, 25, 8, 4);
+
+        // 手里上下搬运的砖块
+        const brickY = 17 + cycle * 4;
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(17, brickY, 7, 4);
+      }
+
+      requestAnimationFrame(renderCow);
+    }
+
     window.niumaAPI.getInitialState().then(({ config, snapshot }) => {
-      triggerMode = config?.anchorTriggerMode || 'dblclick_or_longpress';
-      updateTooltip();
+      applyConfig(config);
       applySnapshot(snapshot);
+      requestAnimationFrame(renderCow);
     });
 
     window.niumaAPI.onSnapshot(applySnapshot);
-    window.niumaAPI.onConfigUpdated((cfg) => {
-      if (cfg?.anchorTriggerMode) {
-        triggerMode = cfg.anchorTriggerMode;
-        updateTooltip();
-      }
-    });
+    window.niumaAPI.onConfigUpdated(applyConfig);
 
     orb.addEventListener('mouseenter', () => {
       if (!supportsHover() || isPointerDown) return;
