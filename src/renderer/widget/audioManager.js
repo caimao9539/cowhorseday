@@ -54,9 +54,48 @@ class AudioManager {
       this.playRewardSound();
     } else if (type === 'ko') {
       this.playKoSound();
+    } else if (type === 'slowmo') {
+      this.playSlowMoChargeSound();
     } else {
       this.playGlassClink();
     }
+  }
+
+  /**
+   * 合成：慢镜头时间减速与蓄力嗡鸣音效
+   */
+  playSlowMoChargeSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+
+    // 低频时间减速下沉 (220Hz -> 55Hz)
+    const bass = ctx.createOscillator();
+    const bassGain = ctx.createGain();
+    bass.type = 'triangle';
+    bass.frequency.setValueAtTime(220, now);
+    bass.frequency.exponentialRampToValueAtTime(55, now + 0.55);
+
+    bassGain.gain.setValueAtTime(0.35 * this.volume, now);
+    bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+    bass.connect(bassGain);
+    bassGain.connect(ctx.destination);
+    bass.start(now);
+    bass.stop(now + 0.68);
+
+    // 高频蓄力升调 (380Hz -> 920Hz)
+    const riser = ctx.createOscillator();
+    const riserGain = ctx.createGain();
+    riser.type = 'sine';
+    riser.frequency.setValueAtTime(380, now + 0.15);
+    riser.frequency.exponentialRampToValueAtTime(920, now + 0.95);
+
+    riserGain.gain.setValueAtTime(0.001, now + 0.15);
+    riserGain.gain.linearRampToValueAtTime(0.16 * this.volume, now + 0.85);
+    riserGain.gain.exponentialRampToValueAtTime(0.001, now + 0.98);
+    riser.connect(riserGain);
+    riserGain.connect(ctx.destination);
+    riser.start(now + 0.15);
+    riser.stop(now + 1.0);
   }
 
   /**

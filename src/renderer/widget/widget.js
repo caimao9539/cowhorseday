@@ -71,6 +71,39 @@
     comboResetTimer: 0,
   };
 
+  // 打工人亲自飞身 KO 终结技状态机
+  const FINISHER_MOVES = [
+    { type: 'punch', title: '⚡ 超人升龙拳!', badge: '🥊' },
+    { type: 'kick', title: '⚡ 佛山无影脚!', badge: '🦶' },
+    { type: 'elbow', title: '⚡ 泰山霸王肘!', badge: '💪' },
+    { type: 'headbutt', title: '⚡ 铁头功爆击!', badge: '🤯' },
+  ];
+
+  const finisherState = {
+    active: false,
+    phase: 'idle', // 'dash' | 'slowmo' | 'hitstop' | 'return'
+    timer: 0,
+    move: FINISHER_MOVES[0],
+    workerX: WORKER_X,
+    workerY: WORKER_Y,
+    trails: [],    // 运动残影 [{ x, y, alpha }]
+    flashAlpha: 0, // 命中瞬间的全屏闪白
+  };
+
+  function startFinisherKO() {
+    if (finisherState.active) return;
+    finisherState.active = true;
+    finisherState.phase = 'dash';
+    finisherState.timer = 0.22;
+    finisherState.move = FINISHER_MOVES[Math.floor(Math.random() * FINISHER_MOVES.length)];
+    finisherState.workerX = WORKER_X;
+    finisherState.workerY = WORKER_Y;
+    finisherState.trails = [];
+    finisherState.flashAlpha = 0;
+
+    audioManager.play('slowmo');
+  }
+
   function rollNewBossHp() {
     // 随机生成长短不一的血条：脆皮 1500 ~ 厚颜无耻 Boss 12000
     const maxHp = Math.round((1500 + Math.random() * 10500) / 100) * 100;
@@ -252,6 +285,7 @@
   }
 
   function performPunchBoss() {
+    if (finisherState.active) return;
     if (bossState.koTimer > 0) {
       floatingTexts.push({
         x: BOSS_BASE_X + 16,
@@ -269,6 +303,26 @@
     bossState.comboResetTimer = 1.6;
     bossState.bruiseTimer = 6.5;
 
+    const weapon = PUNCH_WEAPONS[Math.floor(Math.random() * PUNCH_WEAPONS.length)];
+    const baseDmg = weapon.heavy ? 480 + Math.random() * 380 : 180 + Math.random() * 240;
+    const dmg = Math.round(baseDmg * (1 + Math.min(2, bossState.combo * 0.08)));
+
+    // 如果这一击足以 KO 老板，改为打工人亲自飞身慢镜头终结技！
+    if (bossState.hp - dmg <= 0) {
+      bossState.hp = 1; // 留 1 滴丝血等终结技命中瞬间归零
+      floatingTexts.push({
+        x: BOSS_BASE_X + 24,
+        y: 32,
+        text: '必杀一击!',
+        life: 0,
+        maxLife: 0.8,
+        color: '#fde047',
+        fontSize: 14,
+      });
+      startFinisherKO();
+      return;
+    }
+
     // 物理击飞：向左上/左下狠狠撞去并旋转
     bossState.vx = -220 - Math.random() * 110;
     bossState.vy = (Math.random() - 0.5) * 200;
@@ -278,7 +332,6 @@
     audioManager.play('punch');
 
     // 飞出夸张大武器砸向老板（重型办公设备冲击力更强、伤害更高）
-    const weapon = PUNCH_WEAPONS[Math.floor(Math.random() * PUNCH_WEAPONS.length)];
     if (weapon.heavy) {
       bossState.vx *= 1.35;
       bossState.vy *= 1.25;
@@ -320,9 +373,6 @@
       });
     }
 
-    // 计算真实扣血伤害（重型设备 + 连击加成）
-    const baseDmg = weapon.heavy ? 480 + Math.random() * 380 : 180 + Math.random() * 240;
-    const dmg = Math.round(baseDmg * (1 + Math.min(2, bossState.combo * 0.08)));
     bossState.hp = Math.max(0, bossState.hp - dmg);
 
     // 暴击伤害数字
@@ -335,11 +385,6 @@
       color: weapon.heavy ? '#fbbf24' : '#f87171',
       fontSize: weapon.heavy || bossState.combo >= 5 ? 15 : 13,
     });
-
-    if (bossState.hp <= 0) {
-      triggerBossKO();
-      return;
-    }
 
     // 连击震出私房钱彩蛋金币（不改真实薪资）
     const dropCount = bossState.combo % 5 === 0 ? 5 : 1;
@@ -554,12 +599,34 @@
       ctx.arc(13, -6, 5, 0, Math.PI * 2);
       ctx.fill();
 
-      // 表情渲染（优先级：受伤 > 诅咒 > 奖赏 > 掏钱 > 普通）
+      // 表情渲染（优先级：被必杀锁定惊恐 > 受伤 > 诅咒 > 奖赏 > 掏钱 > 普通）
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1.8;
       ctx.lineCap = 'round';
 
-      if (isBruised) {
+      if (finisherState.active && (finisherState.phase === 'slowmo' || finisherState.phase === 'hitstop')) {
+        // 慢镜头极度惊恐表情：瞳孔缩成点 + 张大嘴尖叫 + 狂冒冷汗
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-5, -3, 4.2, 0, Math.PI * 2);
+        ctx.arc(5, -3, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-5, -3, 1.4, 0, Math.PI * 2);
+        ctx.arc(5, -3, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        // O型惊叫嘴
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 4, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 大滴冷汗
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(14, -9, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (isBruised) {
         // 紫青熊猫眼 + X_X 眼 + 创可贴
         ctx.fillStyle = 'rgba(109, 40, 217, 0.55)';
         ctx.beginPath();
@@ -739,13 +806,24 @@
     ctx.restore();
   }
 
-  function drawWorker(x, y) {
+  function drawWorker(x, y, pose = null) {
     ctx.save();
-    const bob = Math.sin(animTime * 3) * 1.4;
+    const bob = pose ? 0 : Math.sin(animTime * 3) * 1.4;
     ctx.translate(x, y + bob);
 
+    // 终结技动作倾斜与专属武器/肢体特写
+    if (pose === 'kick') {
+      ctx.rotate(-0.35);
+    } else if (pose === 'headbutt') {
+      ctx.rotate(-0.52);
+    } else if (pose === 'elbow') {
+      ctx.rotate(-0.22);
+    } else if (pose === 'punch') {
+      ctx.rotate(-0.15);
+    }
+
     if (workerImg) {
-      drawCircularAvatar(workerImg, 0, 0, 20, '#fbbf24');
+      drawCircularAvatar(workerImg, 0, 0, 20, pose ? '#ef4444' : '#fbbf24');
     } else {
       ctx.fillStyle = '#0ea5e9';
       roundRect(ctx, -16, 12, 32, 22, 8);
@@ -761,29 +839,101 @@
       ctx.arc(0, -6, 15, Math.PI, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.arc(-5, -2, 2, 0, Math.PI * 2);
-      ctx.arc(5, -2, 2, 0, Math.PI * 2);
-      ctx.fill();
+      // 眼神（放大招时变成红色/金色愤怒必杀眼）
+      if (pose) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-8, -5); ctx.lineTo(-3, -2);
+        ctx.moveTo(8, -5); ctx.lineTo(3, -2);
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(-5, -2, 2.2, 0, Math.PI * 2);
+        ctx.arc(5, -2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(-5, -2, 2, 0, Math.PI * 2);
+        ctx.arc(5, -2, 2, 0, Math.PI * 2);
+        ctx.fill();
 
-      ctx.fillStyle = 'rgba(251, 113, 133, 0.45)';
-      ctx.beginPath();
-      ctx.arc(-9, 2, 2.5, 0, Math.PI * 2);
-      ctx.arc(9, 2, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.45)';
+        ctx.beginPath();
+        ctx.arc(-9, 2, 2.5, 0, Math.PI * 2);
+        ctx.arc(9, 2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(0, 3, 4, 0.1 * Math.PI, 0.9 * Math.PI);
+      if (pose) {
+        ctx.moveTo(-4, 5);
+        ctx.lineTo(4, 4);
+      } else {
+        ctx.arc(0, 3, 4, 0.1 * Math.PI, 0.9 * Math.PI);
+      }
       ctx.stroke();
     }
 
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 10px "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(currentConfig.workerName || '我', 0, 44);
+    // 终结技专属招式特效（朝向左方老板的方向出击）
+    if (pose === 'punch') {
+      // 硕大发光飞拳
+      ctx.fillStyle = '#fef08a';
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(-26, 2, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🥊', -26, 2);
+    } else if (pose === 'kick') {
+      // 凌空侧踹飞腿 + 蓝色风刃
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, 16);
+      ctx.lineTo(-30, 4);
+      ctx.stroke();
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('👟', -32, 2);
+    } else if (pose === 'elbow') {
+      // 霸王肘击 + 烈焰护肘
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2, 12);
+      ctx.lineTo(-20, 4);
+      ctx.lineTo(-10, -4);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.65)';
+      ctx.beginPath();
+      ctx.arc(-22, 4, 8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pose === 'headbutt') {
+      // 铁头功金光护罩
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-6, -4, 18, Math.PI * 0.65, Math.PI * 1.45);
+      ctx.stroke();
+    }
+
+    if (!pose) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 10px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(currentConfig.workerName || '我', 0, 44);
+    }
     ctx.restore();
   }
 
@@ -814,9 +964,66 @@
 
   let lastFrameTime = performance.now();
   function renderLoop(now) {
-    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
+
+    // 慢镜头与定格时间缩放
+    let dt = rawDt;
+    if (finisherState.active) {
+      if (finisherState.phase === 'slowmo') dt = rawDt * 0.12;
+      else if (finisherState.phase === 'hitstop') dt = 0;
+    }
+
     animTime += dt;
+
+    // 终结技状态机推进（使用 rawDt 确保慢镜头时长准确）
+    if (finisherState.active) {
+      finisherState.timer -= rawDt;
+      if (finisherState.phase === 'dash') {
+        const p = 1 - Math.max(0, finisherState.timer / 0.22);
+        finisherState.workerX = WORKER_X + (BOSS_BASE_X + 66 - WORKER_X) * p;
+        finisherState.workerY = WORKER_Y - Math.sin(p * Math.PI) * 26;
+        finisherState.trails.push({ x: finisherState.workerX, y: finisherState.workerY, alpha: 0.55 });
+        if (finisherState.trails.length > 6) finisherState.trails.shift();
+        if (finisherState.timer <= 0) {
+          finisherState.phase = 'slowmo';
+          finisherState.timer = 0.82;
+        }
+      } else if (finisherState.phase === 'slowmo') {
+        const p = 1 - Math.max(0, finisherState.timer / 0.82);
+        finisherState.workerX = (BOSS_BASE_X + 66) + (BOSS_BASE_X + 26 - (BOSS_BASE_X + 66)) * p;
+        finisherState.workerY = WORKER_Y - (1 - p) * 6;
+        if (finisherState.timer <= 0) {
+          finisherState.phase = 'hitstop';
+          finisherState.timer = 0.14;
+          finisherState.flashAlpha = 0.88;
+        }
+      } else if (finisherState.phase === 'hitstop') {
+        finisherState.flashAlpha = Math.max(0, finisherState.flashAlpha - rawDt * 3.5);
+        if (finisherState.timer <= 0) {
+          triggerBossKO();
+          finisherState.phase = 'return';
+          finisherState.timer = 0.36;
+          finisherState.trails = [];
+        }
+      } else if (finisherState.phase === 'return') {
+        finisherState.flashAlpha = Math.max(0, finisherState.flashAlpha - rawDt * 4);
+        const p = 1 - Math.max(0, finisherState.timer / 0.36);
+        finisherState.workerX = (BOSS_BASE_X + 26) + (WORKER_X - (BOSS_BASE_X + 26)) * p;
+        finisherState.workerY = WORKER_Y - Math.sin(p * Math.PI) * 24;
+        if (finisherState.timer <= 0) {
+          finisherState.active = false;
+          finisherState.phase = 'idle';
+          finisherState.workerX = WORKER_X;
+          finisherState.workerY = WORKER_Y;
+        }
+      }
+    }
+
+    for (let i = finisherState.trails.length - 1; i >= 0; i--) {
+      finisherState.trails[i].alpha -= rawDt * 2.2;
+      if (finisherState.trails[i].alpha <= 0) finisherState.trails.splice(i, 1);
+    }
 
     if (bossShakeTimer > 0) bossShakeTimer = Math.max(0, bossShakeTimer - dt);
     if (jarBounceTimer > 0) jarBounceTimer = Math.max(0, jarBounceTimer - dt);
@@ -875,6 +1082,16 @@
 
     ctx.clearRect(0, 0, W, H);
 
+    // 慢镜头聚光灯镜头缩放（聚焦老板与打工人撞击点）
+    const isSlowMoFocus = finisherState.active && (finisherState.phase === 'slowmo' || finisherState.phase === 'hitstop');
+    ctx.save();
+    if (isSlowMoFocus) {
+      const zoom = finisherState.phase === 'hitstop' ? 1.18 : 1.13;
+      ctx.translate(72, BOSS_BASE_Y);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-72, -BOSS_BASE_Y);
+    }
+
     // 传输虚线轨迹提示
     ctx.save();
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.16)';
@@ -890,12 +1107,46 @@
     drawBoss(BOSS_BASE_X, BOSS_BASE_Y, bossShakeTimer);
     drawBossHpBar();
 
-    // 2. 右侧玻璃金币杯 & 打工人
+    // 2. 右侧玻璃金币杯
     const dailyProgress = currentSnapshot && currentSnapshot.perDay > 0
       ? currentSnapshot.todayEarned / currentSnapshot.perDay
       : 0.1;
     drawGlassJar(JAR_X, JAR_Y, dailyProgress, jarBounceTimer);
-    drawWorker(WORKER_X, WORKER_Y);
+
+    // 慢镜头暗幕与漫画集中线
+    if (isSlowMoFocus) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 8, 18, 0.58)';
+      ctx.fillRect(-40, -40, W + 80, H + 80);
+
+      // 漫画集中线
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.lineWidth = 1.4;
+      const cx = BOSS_BASE_X + 16;
+      const cy = BOSS_BASE_Y;
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI * 2) / 24 + now * 0.002;
+        const r1 = 44 + ((i * 13) % 18);
+        const r2 = 240;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 打工人高速残影
+    for (const tr of finisherState.trails) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, tr.alpha * 0.55);
+      drawWorker(tr.x, tr.y, finisherState.move.type);
+      ctx.restore();
+    }
+
+    // 打工人本体（终结技中在动态坐标，平时在 WORKER_X）
+    const activePose = finisherState.active && finisherState.phase !== 'return' ? finisherState.move.type : null;
+    drawWorker(finisherState.active ? finisherState.workerX : WORKER_X, finisherState.active ? finisherState.workerY : WORKER_Y, activePose);
 
     // 3. 诅咒闪电绘制
     for (let i = lightningBolts.length - 1; i >= 0; i--) {
@@ -1072,6 +1323,34 @@
       ctx.strokeText('K.O.!', 0, 0);
       ctx.fillStyle = '#fde047';
       ctx.fillText('K.O.!', 0, 0);
+      ctx.restore();
+    }
+
+    ctx.restore(); // 结束镜头缩放变换
+
+    // 11. 必杀技横幅（不受镜头缩放影响，清晰居顶展示）
+    if (isSlowMoFocus) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
+      roundRect(ctx, W / 2 - 78, 8, 156, 22, 11);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'italic bold 12px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(finisherState.move.title, W / 2, 19);
+      ctx.restore();
+    }
+
+    // 12. 命中瞬间全屏闪白
+    if (finisherState.flashAlpha > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 255, 255, ${finisherState.flashAlpha})`;
+      ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
 
