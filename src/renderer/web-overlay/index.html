@@ -39,62 +39,125 @@
       state = data || { visible: false };
     });
 
+    function cubicBezier(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      const tt = t * t;
+      const uu = u * u;
+      const uuu = uu * u;
+      const ttt = tt * t;
+      return {
+        x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+        y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y,
+      };
+    }
+
     function draw() {
-      time += 0.05;
+      time += 0.045;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
       if (state.visible && state.from && state.to) {
-        const { x: x1, y: y1 } = state.from;
-        const { x: x2, y: y2 } = state.to;
-        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const p0 = state.from;
+        const p3 = state.to;
+        const dx = p3.x - p0.x;
+        const dy = p3.y - p0.y;
+        const dist = Math.hypot(dx, dy);
 
         if (dist > 6) {
-          // 物理悬垂控制点（带轻微摆动，像自然下垂的牵牛绳）
-          const mx = (x1 + x2) / 2 + (state.swingOffset || 0) + Math.sin(time * 2.2) * 2.4;
-          const sag = Math.min(44, dist * 0.11);
-          const my = (y1 + y2) / 2 + sag;
+          // 显著的自然重力下垂弯曲 + S 形风吹摆动，确保绝不呈直线
+          const sag = Math.max(58, Math.min(145, dist * 0.28));
+          const wave1 = Math.sin(time * 2.1) * 14 + (state.swingOffset || 0);
+          const wave2 = Math.cos(time * 1.7) * 16 - (state.swingOffset || 0) * 0.6;
+
+          const p1 = {
+            x: p0.x + dx * 0.28 + wave1,
+            y: p0.y + dy * 0.28 + sag,
+          };
+          const p2 = {
+            x: p0.x + dx * 0.72 + wave2,
+            y: p0.y + dy * 0.72 + sag * 0.92,
+          };
+
+          // 采样贝塞尔曲线点集
+          const steps = 48;
+          const pts = [];
+          for (let i = 0; i <= steps; i++) {
+            pts.push(cubicBezier(p0, p1, p2, p3, i / steps));
+          }
 
           ctx.save();
-          // 1. 牵牛绳阴影与外层粗麻绳底色
-          ctx.strokeStyle = 'rgba(120, 53, 15, 0.9)';
-          ctx.lineWidth = 4.6;
           ctx.lineCap = 'round';
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-          ctx.shadowBlur = 4;
+          ctx.lineJoin = 'round';
+
+          // 1. 绳索投影
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.lineWidth = 6.5;
           ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo(mx, my, x2, y2);
+          pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y + 3) : ctx.lineTo(pt.x, pt.y + 3)));
           ctx.stroke();
 
-          // 2. 麻绳主体暖棕色
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = '#d97706';
-          ctx.lineWidth = 3.0;
+          // 2. 深棕色麻绳底股
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 5.2;
           ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo(mx, my, x2, y2);
+          pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
           ctx.stroke();
 
-          // 3. 麻绳编织绞合纹理（虚线高光）
-          ctx.strokeStyle = 'rgba(253, 230, 138, 0.72)';
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo(mx, my, x2, y2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // 4. 牵牛绳两端的绳结与金色铜环
-          for (const pt of [{ x: x1, y: y1 }, { x: x2, y: y2 }]) {
-            ctx.fillStyle = '#92400e';
+          // 3. 双股螺旋交织麻绳纹理（沿法线方向正弦偏移绘制两股绳纹）
+          for (let strand = 0; strand < 2; strand++) {
+            ctx.strokeStyle = strand === 0 ? '#d97706' : '#fcd34d';
+            ctx.lineWidth = strand === 0 ? 2.6 : 1.5;
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 1.6;
+            for (let i = 0; i <= steps; i++) {
+              const cur = pts[i];
+              const next = pts[Math.min(steps, i + 1)];
+              const prev = pts[Math.max(0, i - 1)];
+              const tx = next.x - prev.x;
+              const ty = next.y - prev.y;
+              const len = Math.hypot(tx, ty) || 1;
+              const nx = -ty / len;
+              const ny = tx / len;
+              const phase = i * 0.85 + strand * Math.PI + time * 1.4;
+              const offset = Math.sin(phase) * 1.6;
+              const sx = cur.x + nx * offset;
+              const sy = cur.y + ny * offset;
+              if (i === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
             ctx.stroke();
           }
+
+          // 4. 绳索最低点挂一个摇晃的小金色牛铃铛
+          let lowest = pts[Math.floor(steps / 2)];
+          for (const pt of pts) {
+            if (pt.y > lowest.y) lowest = pt;
+          }
+          ctx.save();
+          ctx.translate(lowest.x, lowest.y + 4);
+          ctx.rotate(Math.sin(time * 2.6) * 0.22);
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 4, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(-1.5, 2.5, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 5. 两端牛鼻环/铜扣绳结
+          for (const pt of [p0, p3]) {
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
           ctx.restore();
         }
       }
