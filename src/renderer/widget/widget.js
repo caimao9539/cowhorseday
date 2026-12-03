@@ -109,10 +109,10 @@
   }
 
   function rollNewBossHp() {
-    // 随机生成长短不一的血条：脆皮 1500 ~ 厚颜无耻 Boss 12000
-    const maxHp = Math.round((1500 + Math.random() * 10500) / 100) * 100;
-    const ratio = (maxHp - 1500) / 10500;
-    const barWidth = Math.round(54 + ratio * 58); // 54px ~ 112px
+    // 老板皮糙肉厚不易被 KO：随机血量在 5000 ~ 28000 之间
+    const maxHp = Math.round((5000 + Math.random() * 23000) / 500) * 500;
+    const ratio = (maxHp - 5000) / 23000;
+    const barWidth = Math.round(64 + ratio * 56); // 64px ~ 120px
     bossState.maxHp = maxHp;
     bossState.hp = maxHp;
     bossState.ghostHp = maxHp;
@@ -599,7 +599,7 @@
           ty: BOSS_BASE_Y + (Math.random() - 0.5) * 14,
           t: 0,
           duration: 0.09,
-          dmg: 650,
+          dmg: 420,
         });
       }
     } else if (weaponType === 'machinegun') {
@@ -613,7 +613,7 @@
           ty: BOSS_BASE_Y + (Math.random() - 0.5) * 22,
           t: 0,
           duration: 0.075,
-          dmg: 280,
+          dmg: 160,
         });
       }
     } else if (weaponType === 'mortar') {
@@ -629,7 +629,7 @@
         arcHeight: 58,
         t: 0,
         duration: 0.44,
-        dmg: 2800,
+        dmg: 1800,
       });
     } else if (weaponType === 'nuke') {
       audioManager.play('nuke');
@@ -645,7 +645,7 @@
         arcHeight: 0,
         t: 0,
         duration: 0.55,
-        dmg: 99999,
+        dmg: 7500,
       });
     } else if (weaponType === 'missile') {
       audioManager.play('missile');
@@ -661,7 +661,7 @@
         arcHeight: 0,
         t: 0,
         duration: 0.46,
-        dmg: 99999,
+        dmg: 5500,
       });
     }
 
