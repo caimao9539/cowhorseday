@@ -67,6 +67,7 @@
     maxHp: 3000,
     ghostHp: 3000,
     barWidth: 78,    // 血条随机视觉宽度 (54 ~ 112px)
+    hpBarTimer: 0,   // >0 时显示血条，平时隐藏
     combo: 0,
     comboResetTimer: 0,
   };
@@ -116,6 +117,7 @@
     bossState.bruiseTimer = 0;
     bossState.curseTimer = 0;
     bossState.koTimer = 0;
+    bossState.hpBarTimer = 0;
   }
   rollNewBossHp();
 
@@ -302,6 +304,7 @@
     bossState.combo += 1;
     bossState.comboResetTimer = 1.6;
     bossState.bruiseTimer = 6.5;
+    bossState.hpBarTimer = 6.5;
 
     const weapon = PUNCH_WEAPONS[Math.floor(Math.random() * PUNCH_WEAPONS.length)];
     const baseDmg = weapon.heavy ? 480 + Math.random() * 380 : 180 + Math.random() * 240;
@@ -494,6 +497,9 @@
   // ==================== 角色与舞台绘制 ====================
 
   function drawBossHpBar() {
+    const isVisible = bossState.hpBarTimer > 0 || finisherState.active || bossState.koTimer > 0;
+    if (!isVisible) return;
+
     const barW = bossState.barWidth;
     const barH = 7;
     const x = Math.max(8, BOSS_BASE_X - barW / 2 + 8);
@@ -503,6 +509,9 @@
     const ghostRatio = Math.max(0, Math.min(1, bossState.ghostHp / bossState.maxHp));
 
     ctx.save();
+    if (!finisherState.active && bossState.koTimer <= 0 && bossState.hpBarTimer < 0.8) {
+      ctx.globalAlpha = Math.max(0, bossState.hpBarTimer / 0.8);
+    }
     // 血条外框与暗底
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
     roundRect(ctx, x - 1, y - 1, barW + 2, barH + 2, 4);
@@ -1028,6 +1037,7 @@
     if (bossShakeTimer > 0) bossShakeTimer = Math.max(0, bossShakeTimer - dt);
     if (jarBounceTimer > 0) jarBounceTimer = Math.max(0, jarBounceTimer - dt);
     if (bossState.bruiseTimer > 0) bossState.bruiseTimer = Math.max(0, bossState.bruiseTimer - dt);
+    if (bossState.hpBarTimer > 0) bossState.hpBarTimer = Math.max(0, bossState.hpBarTimer - dt);
     if (bossState.curseTimer > 0) bossState.curseTimer = Math.max(0, bossState.curseTimer - dt);
     if (bossState.rewardTimer > 0) bossState.rewardTimer = Math.max(0, bossState.rewardTimer - dt);
     if (bossState.koTimer > 0) {
