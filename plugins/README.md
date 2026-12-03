@@ -64,7 +64,7 @@ module.exports = {
 | `onWorkStart` | 从非计薪状态进入计薪状态时 | `snapshot` |
 | `onWorkEnd` | 从计薪状态退出（午休或下班）时 | `snapshot` |
 | `onOvertimeToggle` | 手动切换加班模式开关时 | `{ overtimeMode: boolean, snapshot }` |
-| `onBossAction` | 点击/触发胖揍、诅咒、奖赏老板时 | `{ action: 'punch' \| 'curse' \| 'reward', combo: number, snapshot }` |
+| `onBossAction` | 点击/触发胖揍、诅咒、奖赏或 KO 老板时 | `{ action: 'punch' \| 'curse' \| 'reward' \| 'ko', combo: number, snapshot }` |
 | `onConfigChange` | 用户在设置中修改配置并保存时 | `newConfig`（最新完整配置对象） |
 
 ### `snapshot` 薪资快照结构

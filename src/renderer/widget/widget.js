@@ -61,9 +61,30 @@
     bruiseTimer: 0,  // 鼻青脸肿 + 创可贴 + 金星转圈
     curseTimer: 0,   // 中诅咒：变绿 + 发抖 + 乌云
     rewardTimer: 0,  // 奖赏：戴皇冠 + 比心 + 金光
+    koTimer: 0,      // KO 倒地晕厥计时
+    koBannerTimer: 0,// 屏幕中央 K.O.! 大字展示计时
+    hp: 3000,
+    maxHp: 3000,
+    ghostHp: 3000,
+    barWidth: 78,    // 血条随机视觉宽度 (54 ~ 112px)
     combo: 0,
     comboResetTimer: 0,
   };
+
+  function rollNewBossHp() {
+    // 随机生成长短不一的血条：脆皮 1500 ~ 厚颜无耻 Boss 12000
+    const maxHp = Math.round((1500 + Math.random() * 10500) / 100) * 100;
+    const ratio = (maxHp - 1500) / 10500;
+    const barWidth = Math.round(54 + ratio * 58); // 54px ~ 112px
+    bossState.maxHp = maxHp;
+    bossState.hp = maxHp;
+    bossState.ghostHp = maxHp;
+    bossState.barWidth = barWidth;
+    bossState.bruiseTimer = 0;
+    bossState.curseTimer = 0;
+    bossState.koTimer = 0;
+  }
+  rollNewBossHp();
 
   const CURSE_TEXTS = [
     '脱发 ×2 💀',
@@ -194,7 +215,56 @@
 
   // ==================== 三大夸张解压互动 ====================
 
+  function triggerBossKO() {
+    bossState.hp = 0;
+    bossState.koTimer = 3.6;
+    bossState.koBannerTimer = 1.6;
+    bossState.bruiseTimer = 3.6;
+    bossState.vx = -260;
+    bossState.vy = 120;
+    bossState.vAngle = 14;
+
+    triggerCardEffect('shake-heavy');
+    audioManager.play('ko');
+    showToast('💥 K.O.！成功放倒本轮老板，爆出私房钱！');
+
+    // KO 大爆金币雨
+    spawnCoinAnimation({ count: 12, label: 'K.O. 爆金币!', isMilestone: true });
+
+    // 烟花粒子
+    const colors = ['#fde047', '#ef4444', '#38bdf8', '#a855f7', '#34d399'];
+    for (let i = 0; i < 28; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 80 + Math.random() * 160;
+      particles.push({
+        x: BOSS_BASE_X,
+        y: BOSS_BASE_Y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 40,
+        life: 0,
+        maxLife: 0.7 + Math.random() * 0.4,
+        size: 3.5,
+        color: colors[i % colors.length],
+      });
+    }
+
+    window.niumaAPI.reportBossAction('ko', bossState.combo);
+  }
+
   function performPunchBoss() {
+    if (bossState.koTimer > 0) {
+      floatingTexts.push({
+        x: BOSS_BASE_X + 16,
+        y: 36,
+        text: 'KO 晕倒中...',
+        life: 0,
+        maxLife: 0.7,
+        color: '#9ca3af',
+        fontSize: 11,
+      });
+      return;
+    }
+
     bossState.combo += 1;
     bossState.comboResetTimer = 1.6;
     bossState.bruiseTimer = 6.5;
@@ -207,7 +277,7 @@
     triggerCardEffect('shake-heavy');
     audioManager.play('punch');
 
-    // 飞出夸张大武器砸向老板（重型办公设备冲击力更强）
+    // 飞出夸张大武器砸向老板（重型办公设备冲击力更强、伤害更高）
     const weapon = PUNCH_WEAPONS[Math.floor(Math.random() * PUNCH_WEAPONS.length)];
     if (weapon.heavy) {
       bossState.vx *= 1.35;
@@ -250,17 +320,26 @@
       });
     }
 
+    // 计算真实扣血伤害（重型设备 + 连击加成）
+    const baseDmg = weapon.heavy ? 480 + Math.random() * 380 : 180 + Math.random() * 240;
+    const dmg = Math.round(baseDmg * (1 + Math.min(2, bossState.combo * 0.08)));
+    bossState.hp = Math.max(0, bossState.hp - dmg);
+
     // 暴击伤害数字
-    const dmg = 999 + bossState.combo * 111;
     floatingTexts.push({
       x: BOSS_BASE_X + 18 + (Math.random() - 0.5) * 24,
       y: 36,
-      text: bossState.combo >= 5 ? `暴击 -${dmg}!` : `-${dmg}!`,
+      text: weapon.heavy || bossState.combo >= 5 ? `暴击 -${dmg}!` : `-${dmg}!`,
       life: 0,
       maxLife: 0.9,
-      color: '#f87171',
-      fontSize: bossState.combo >= 5 ? 15 : 13,
+      color: weapon.heavy ? '#fbbf24' : '#f87171',
+      fontSize: weapon.heavy || bossState.combo >= 5 ? 15 : 13,
     });
+
+    if (bossState.hp <= 0) {
+      triggerBossKO();
+      return;
+    }
 
     // 连击震出私房钱彩蛋金币（不改真实薪资）
     const dropCount = bossState.combo % 5 === 0 ? 5 : 1;
@@ -369,21 +448,63 @@
 
   // ==================== 角色与舞台绘制 ====================
 
+  function drawBossHpBar() {
+    const barW = bossState.barWidth;
+    const barH = 7;
+    const x = Math.max(8, BOSS_BASE_X - barW / 2 + 8);
+    const y = 6;
+
+    const hpRatio = Math.max(0, Math.min(1, bossState.hp / bossState.maxHp));
+    const ghostRatio = Math.max(0, Math.min(1, bossState.ghostHp / bossState.maxHp));
+
+    ctx.save();
+    // 血条外框与暗底
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    roundRect(ctx, x - 1, y - 1, barW + 2, barH + 2, 4);
+    ctx.fill();
+    ctx.strokeStyle = hpRatio < 0.25 && Math.sin(animTime * 16) > 0 ? '#ef4444' : 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 残影掉血条（白色/浅红）
+    if (ghostRatio > hpRatio) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      roundRect(ctx, x, y, barW * ghostRatio, barH, 3);
+      ctx.fill();
+    }
+
+    // 主血条（绿 -> 橙 -> 红）
+    if (hpRatio > 0) {
+      const hpColor = hpRatio > 0.5 ? '#22c55e' : hpRatio > 0.25 ? '#f59e0b' : '#ef4444';
+      ctx.fillStyle = hpColor;
+      roundRect(ctx, x, y, Math.max(4, barW * hpRatio), barH, 3);
+      ctx.fill();
+    }
+
+    // 血量数字小字
+    ctx.fillStyle = '#e5e7eb';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`HP ${bossState.hp}/${bossState.maxHp}`, x, y + barH + 10);
+    ctx.restore();
+  }
+
   function drawBoss(x, y, shakeAmount) {
     ctx.save();
+    const isKO = bossState.koTimer > 0;
     const isCursed = bossState.curseTimer > 0;
     const isBruised = bossState.bruiseTimer > 0;
     const isRewarded = bossState.rewardTimer > 0;
 
-    const curseJitterX = isCursed ? Math.sin(animTime * 55) * 2.2 : 0;
+    const curseJitterX = isCursed && !isKO ? Math.sin(animTime * 55) * 2.2 : 0;
     const shakeX = shakeAmount > 0 ? Math.sin(animTime * 45) * 2.5 : 0;
-    const idleY = Math.sin(animTime * 2.2) * 1.2;
+    const idleY = isKO ? 14 : Math.sin(animTime * 2.2) * 1.2;
 
     const finalX = x + bossState.ox + curseJitterX + shakeX;
     const finalY = y + bossState.oy + idleY;
 
     ctx.translate(finalX, finalY);
-    ctx.rotate(bossState.angle);
+    ctx.rotate(isKO ? -Math.PI / 2.1 + bossState.angle * 0.2 : bossState.angle);
 
     // 奖赏金光光环
     if (isRewarded) {
@@ -702,6 +823,26 @@
     if (bossState.bruiseTimer > 0) bossState.bruiseTimer = Math.max(0, bossState.bruiseTimer - dt);
     if (bossState.curseTimer > 0) bossState.curseTimer = Math.max(0, bossState.curseTimer - dt);
     if (bossState.rewardTimer > 0) bossState.rewardTimer = Math.max(0, bossState.rewardTimer - dt);
+    if (bossState.koTimer > 0) {
+      bossState.koTimer = Math.max(0, bossState.koTimer - dt);
+      if (bossState.koTimer === 0) {
+        rollNewBossHp();
+        floatingTexts.push({
+          x: BOSS_BASE_X + 20,
+          y: 34,
+          text: '💼 新老板空降!',
+          life: 0,
+          maxLife: 1.4,
+          color: '#38bdf8',
+          fontSize: 12,
+        });
+      }
+    }
+    if (bossState.koBannerTimer > 0) bossState.koBannerTimer = Math.max(0, bossState.koBannerTimer - dt);
+    if (bossState.ghostHp > bossState.hp) {
+      bossState.ghostHp = Math.max(bossState.hp, bossState.ghostHp - Math.max(200, bossState.maxHp * 0.6) * dt);
+    }
+
     if (bossState.comboResetTimer > 0) {
       bossState.comboResetTimer -= dt;
       if (bossState.comboResetTimer <= 0) bossState.combo = 0;
@@ -745,8 +886,9 @@
     ctx.stroke();
     ctx.restore();
 
-    // 1. 左侧老板
+    // 1. 左侧老板与随机血条
     drawBoss(BOSS_BASE_X, BOSS_BASE_Y, bossShakeTimer);
+    drawBossHpBar();
 
     // 2. 右侧玻璃金币杯 & 打工人
     const dailyProgress = currentSnapshot && currentSnapshot.perDay > 0
@@ -903,7 +1045,7 @@
     if (bossState.combo > 1) {
       ctx.save();
       const pulse = 1 + Math.sin(animTime * 20) * 0.06;
-      ctx.translate(148, 22);
+      ctx.translate(154, 24);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = '#fde047';
       ctx.font = 'italic bold 14px "Microsoft YaHei", sans-serif';
@@ -911,6 +1053,25 @@
       ctx.shadowColor = 'rgba(239, 68, 68, 0.8)';
       ctx.shadowBlur = 6;
       ctx.fillText(`COMBO ×${bossState.combo}!`, 0, 0);
+      ctx.restore();
+    }
+
+    // 10. 街机风 K.O.! 震撼大字
+    if (bossState.koBannerTimer > 0) {
+      const p = 1 - bossState.koBannerTimer / 1.6;
+      const scale = p < 0.18 ? 0.6 + (p / 0.18) * 0.7 : 1.15;
+      ctx.save();
+      ctx.translate(W / 2, H / 2 - 6);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1;
+      ctx.font = 'italic 900 38px "Microsoft YaHei", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.strokeText('K.O.!', 0, 0);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('K.O.!', 0, 0);
       ctx.restore();
     }
 

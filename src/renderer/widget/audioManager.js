@@ -52,9 +52,26 @@ class AudioManager {
       this.playCurseSound();
     } else if (type === 'reward') {
       this.playRewardSound();
+    } else if (type === 'ko') {
+      this.playKoSound();
     } else {
       this.playGlassClink();
     }
+  }
+
+  /**
+   * 合成：老板被 KO 爆炸 + 街机胜利音效
+   */
+  playKoSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+
+    // 低频重磅爆炸
+    this._triggerNoiseBurst(ctx, now, 0.45, 420, 0.65 * this.volume);
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((freq, i) => {
+      this._triggerBellTone(ctx, now + 0.1 + i * 0.07, freq, 0.22 * this.volume, 0.4);
+    });
   }
 
   /**
