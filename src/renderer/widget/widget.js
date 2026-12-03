@@ -75,7 +75,35 @@
     '电梯永远满员 🛗',
   ];
 
-  const PUNCH_WEAPONS = ['🥊', '🍳', '🩴', '🔨'];
+  const PUNCH_WEAPONS = [
+    // 随身/日常物品
+    { emoji: '🥊', size: 28, heavy: false },
+    { emoji: '👟', size: 28, heavy: false },
+    { emoji: '👠', size: 28, heavy: false },
+    { emoji: '🩴', size: 28, heavy: false },
+    { emoji: '🗡️', size: 28, heavy: false },
+    { emoji: '🪨', size: 28, heavy: false },
+    { emoji: '🧱', size: 30, heavy: true },
+    { emoji: '🍳', size: 30, heavy: false },
+    { emoji: '🔨', size: 28, heavy: false },
+    // 办公室文具/桌面物品
+    { emoji: '✏️', size: 26, heavy: false },
+    { emoji: '✂️', size: 26, heavy: false },
+    { emoji: '📏', size: 26, heavy: false },
+    { emoji: '📎', size: 26, heavy: false },
+    { emoji: '☕', size: 26, heavy: false },
+    { emoji: '📘', size: 28, heavy: false },
+    { emoji: '🗑️', size: 30, heavy: false },
+    { emoji: '⌨️', size: 30, heavy: false },
+    { emoji: '🖱️', size: 24, heavy: false },
+    // 办公室重型大杀器
+    { emoji: '💻', size: 32, heavy: true },
+    { emoji: '🖥️', size: 34, heavy: true },
+    { emoji: '🖨️', size: 38, heavy: true },
+    { emoji: '📠', size: 38, heavy: true },
+    { emoji: '🪑', size: 36, heavy: true },
+    { emoji: '🗄️', size: 38, heavy: true },
+  ];
 
   function loadAvatarImage(filePath, assignFn) {
     if (!filePath) {
@@ -179,17 +207,22 @@
     triggerCardEffect('shake-heavy');
     audioManager.play('punch');
 
-    // 飞出夸张大武器砸向老板
+    // 飞出夸张大武器砸向老板（重型办公设备冲击力更强）
     const weapon = PUNCH_WEAPONS[Math.floor(Math.random() * PUNCH_WEAPONS.length)];
+    if (weapon.heavy) {
+      bossState.vx *= 1.35;
+      bossState.vy *= 1.25;
+    }
     flyingWeapons.push({
-      emoji: weapon,
+      emoji: weapon.emoji,
+      size: weapon.size,
       sx: 175,
       sy: 25 + Math.random() * 75,
       tx: BOSS_BASE_X + 6,
       ty: BOSS_BASE_Y - 4,
       t: 0,
-      duration: 0.13,
-      spin: (Math.random() - 0.5) * 3,
+      duration: weapon.heavy ? 0.16 : 0.13,
+      spin: (Math.random() - 0.5) * 3.5,
     });
 
     // 爆炸星形闪光
@@ -784,7 +817,7 @@
       ctx.save();
       ctx.translate(wx, wy);
       ctx.rotate(w.spin * w.t * Math.PI);
-      ctx.font = '28px sans-serif';
+      ctx.font = `${w.size || 28}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(w.emoji, 0, 0);
