@@ -109,10 +109,10 @@
   }
 
   function rollNewBossHp() {
-    // 老板超级耐揍：随机血量在 12000 ~ 60000 之间，血条视觉长度 90 ~ 168px
-    const maxHp = Math.round((12000 + Math.random() * 48000) / 1000) * 1000;
-    const ratio = (maxHp - 12000) / 48000;
-    const barWidth = Math.round(90 + ratio * 78); // 90px ~ 168px
+    // 终极耐揍 Boss：随机血量在 30000 ~ 150000 之间，血条视觉长度 160 ~ 336px（可横跨全舞台）
+    const maxHp = Math.round((30000 + Math.random() * 120000) / 2000) * 2000;
+    const ratio = (maxHp - 30000) / 120000;
+    const barWidth = Math.round(160 + ratio * 176); // 160px ~ 336px
     bossState.maxHp = maxHp;
     bossState.hp = maxHp;
     bossState.ghostHp = maxHp;
@@ -1612,7 +1612,7 @@
     if (bossState.combo > 1) {
       ctx.save();
       const pulse = 1 + Math.sin(animTime * 20) * 0.06;
-      ctx.translate(154, 24);
+      ctx.translate(180, 38);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = '#fde047';
       ctx.font = 'italic bold 14px "Microsoft YaHei", sans-serif';
