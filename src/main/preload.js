@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('niumaAPI', {
   hideWidget: () => ipcRenderer.invoke('widget:hide'),
   selectFile: (options) => ipcRenderer.invoke('dialog:select-file', options),
   testAnimation: (type) => ipcRenderer.invoke('widget:test-animation', type),
+  reportBossAction: (action, combo) => ipcRenderer.invoke('widget:boss-action', { action, combo }),
 
   // 主进程推送事件监听
   onSnapshot: (cb) => {

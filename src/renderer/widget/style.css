@@ -143,17 +143,125 @@ html, body {
 }
 
 .stage-wrap {
+  position: relative;
   width: 100%;
-  height: 96px;
+  height: 136px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 #stageCanvas {
-  width: 336px;
-  height: 96px;
+  width: 356px;
+  height: 136px;
   display: block;
+}
+
+/* 老板交互热点与悬停三连动作气泡 */
+.boss-hotspot {
+  position: absolute;
+  left: 6px;
+  top: 14px;
+  width: 92px;
+  height: 110px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  z-index: 10;
+}
+
+.boss-action-bar {
+  position: absolute;
+  left: 0;
+  top: -12px;
+  display: flex;
+  gap: 4px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px) scale(0.95);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.boss-hotspot:hover .boss-action-bar,
+.boss-action-bar:hover {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.boss-act-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #f9fafb;
+  background: rgba(255, 255, 255, 0.1);
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.boss-act-btn:hover {
+  transform: scale(1.08);
+}
+
+.boss-act-btn:active {
+  transform: scale(0.92);
+}
+
+.boss-act-btn.curse:hover {
+  background: #7c3aed;
+}
+
+.boss-act-btn.punch:hover {
+  background: #dc2626;
+}
+
+.boss-act-btn.reward:hover {
+  background: #d97706;
+}
+
+/* 全卡片联动夸张特效 */
+@keyframes cardShakeHeavy {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-6px, -4px) rotate(-1.6deg); }
+  30% { transform: translate(6px, 3px) rotate(1.5deg); }
+  45% { transform: translate(-5px, 4px) rotate(-1.2deg); }
+  60% { transform: translate(4px, -3px) rotate(1deg); }
+  75% { transform: translate(-3px, 2px) rotate(-0.6deg); }
+}
+
+@keyframes cardCurseFlash {
+  0%, 100% { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
+  20%, 50% {
+    box-shadow: 0 0 28px rgba(139, 92, 246, 0.75), inset 0 0 22px rgba(139, 92, 246, 0.35);
+    border-color: rgba(167, 139, 250, 0.85);
+  }
+}
+
+@keyframes cardRewardGlow {
+  0%, 100% { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
+  35% {
+    box-shadow: 0 0 28px rgba(251, 191, 36, 0.7), inset 0 0 22px rgba(251, 191, 36, 0.3);
+    border-color: rgba(253, 224, 71, 0.9);
+  }
+}
+
+.widget-card.shake-heavy {
+  animation: cardShakeHeavy 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.widget-card.curse-flash {
+  animation: cardCurseFlash 0.55s ease-out;
+}
+
+.widget-card.reward-glow {
+  animation: cardRewardGlow 0.65s ease-out;
 }
 
 .bottom-bar {

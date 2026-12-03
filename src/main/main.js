@@ -88,8 +88,8 @@ function createWidgetWindow() {
   const primaryDisplay = screen.getPrimaryDisplay();
   const { width: workW, height: workH } = primaryDisplay.workAreaSize;
 
-  const winW = 360;
-  const winH = 220;
+  const winW = 380;
+  const winH = 260;
   const defaultX = workW - winW - 28;
   const defaultY = workH - winH - 28;
 
@@ -374,6 +374,16 @@ function setupIPC() {
       isMilestone,
     });
     sendToWidget('widget:play-sound', isMilestone ? 'milestone' : 'minute');
+  });
+
+  ipcMain.handle('widget:boss-action', (_, { action, combo }) => {
+    const snap = latestSnapshot || computeAndBroadcastTick(false);
+    pluginManager.emit('onBossAction', {
+      action,
+      combo: Number(combo) || 1,
+      snapshot: snap,
+    });
+    return true;
   });
 
   ipcMain.handle('dialog:select-file', async (_, options) => {

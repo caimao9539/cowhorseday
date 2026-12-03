@@ -46,9 +46,108 @@ class AudioManager {
 
     if (type === 'milestone') {
       this.playMilestoneFanfare();
+    } else if (type === 'punch') {
+      this.playPunchSound();
+    } else if (type === 'curse') {
+      this.playCurseSound();
+    } else if (type === 'reward') {
+      this.playRewardSound();
     } else {
       this.playGlassClink();
     }
+  }
+
+  /**
+   * 合成：胖揍重击 + 平底锅 Duang 打击音效
+   */
+  playPunchSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+
+    // 1. 低频拳击闷响 (160Hz -> 38Hz)
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+
+    gain.gain.setValueAtTime(0.55 * this.volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+
+    // 2. 清脆“啪！”瞬态噪声
+    this._triggerNoiseBurst(ctx, now, 0.08, 1800, 0.35 * this.volume);
+
+    // 3. 卡通平底锅金属共鸣尾音
+    this._triggerBellTone(ctx, now + 0.02, 720, 0.14 * this.volume, 0.25);
+    this._triggerBellTone(ctx, now + 0.02, 1140, 0.09 * this.volume, 0.22);
+  }
+
+  /**
+   * 合成：诅咒乌云雷劈 + 电流噼啪声
+   */
+  playCurseSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+
+    // 1. 闪电劈下高频锯齿滑音
+    const zap = ctx.createOscillator();
+    const zapGain = ctx.createGain();
+    zap.type = 'sawtooth';
+    zap.frequency.setValueAtTime(1400, now);
+    zap.frequency.exponentialRampToValueAtTime(120, now + 0.18);
+
+    zapGain.gain.setValueAtTime(0.26 * this.volume, now);
+    zapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    zap.connect(zapGain);
+    zapGain.connect(ctx.destination);
+    zap.start(now);
+    zap.stop(now + 0.23);
+
+    // 2. 低沉雷鸣隆隆声
+    this._triggerNoiseBurst(ctx, now + 0.04, 0.55, 240, 0.45 * this.volume);
+  }
+
+  /**
+   * 合成：奖赏老板欢快撒花和弦
+   */
+  playRewardSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+    const notes = [587.33, 739.99, 880, 1174.66]; // D5 F#5 A5 D6
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.065;
+      this._triggerBellTone(ctx, t, freq, 0.2 * this.volume, 0.35);
+    });
+  }
+
+  _triggerNoiseBurst(ctx, startTime, duration, cutoffFreq, peakGain) {
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.45));
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoffFreq, startTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(Math.max(0.001, peakGain), startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(startTime);
   }
 
   /**
