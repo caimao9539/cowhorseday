@@ -1,0 +1,20 @@
+{
+  "name": "niuma-day",
+  "version": "1.0.0",
+  "description": "牛马一天 - 实时薪资可视化桌面小挂件，支持动画、音效与事件钩子插件扩展",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/salaryEngine.test.js"
+  },
+  "keywords": [
+    "electron",
+    "widget",
+    "salary",
+    "desktop-widget"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>牛马一天</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="widget-card" id="widgetCard">
+    <!-- 趣味气泡提示（插件或里程碑触发） -->
+    <div class="toast-banner" id="toastBanner"></div>
+
+    <!-- 顶部状态与快捷操作栏 -->
+    <header class="top-bar">
+      <div class="status-pill" id="statusPill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">搬砖中</span>
+        <span class="rate-badge" id="rateBadge">¥0.00/分</span>
+      </div>
+
+      <div class="actions">
+        <button class="icon-btn" id="btnOvertime" title="切换加班模式">🔥</button>
+        <button class="icon-btn" id="btnMute" title="一键静音/取消静音">🔊</button>
+        <button class="icon-btn" id="btnSettings" title="打开设置与插件">⚙️</button>
+        <button class="icon-btn" id="btnHide" title="老板键隐藏">👁️</button>
+      </div>
+    </header>
+
+    <!-- 中间动画舞台：老板抛金币 -> 我的玻璃杯 -->
+    <main class="stage-wrap">
+      <canvas id="stageCanvas" width="336" height="96"></canvas>
+    </main>
+
+    <!-- 底部金额显示与分钟进度条 -->
+    <footer class="bottom-bar">
+      <div class="money-row">
+        <div class="today-box">
+          <span class="label">今日已赚</span>
+          <span class="today-amount" id="todayAmount">¥0.00</span>
+        </div>
+        <div class="month-box">
+          <span class="label">本月累计</span>
+          <span class="month-amount" id="monthAmount">¥0.00</span>
+        </div>
+      </div>
+      <div class="minute-progress-track" title="本分钟进账倒计时">
+        <div class="minute-progress-fill" id="minuteProgress"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="audioManager.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

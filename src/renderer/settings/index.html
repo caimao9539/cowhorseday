@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>牛马一天 - 设置与插件扩展</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="salary">💰 薪资排班</button>
+      <button class="tab-btn" data-tab="media">🎨 形象与音效</button>
+      <button class="tab-btn" data-tab="widget">🖥️ 挂件交互</button>
+      <button class="tab-btn" data-tab="plugins">🧩 插件扩展</button>
+    </nav>
+
+    <main class="tab-content">
+      <!-- 1. 薪资与排班 -->
+      <section class="panel active" id="tab-salary">
+        <div class="preview-card" id="ratePreview">每分钟约 ¥0.00 · 每小时 ¥0.00</div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>税前/实发月薪（元）</span>
+            <input type="number" id="monthlySalary" min="0" step="100" />
+          </label>
+          <label class="field">
+            <span>每月计薪工作日（天）</span>
+            <input type="number" id="workDaysPerMonth" min="1" max="31" step="0.25" />
+          </label>
+          <label class="field">
+            <span>上班时间</span>
+            <input type="time" id="workStartTime" />
+          </label>
+          <label class="field">
+            <span>下班时间</span>
+            <input type="time" id="workEndTime" />
+          </label>
+        </div>
+
+        <div class="field-block">
+          <span>每周工作日</span>
+          <div class="weekday-group" id="weekdayGroup">
+            <button type="button" class="day-chip" data-day="1">周一</button>
+            <button type="button" class="day-chip" data-day="2">周二</button>
+            <button type="button" class="day-chip" data-day="3">周三</button>
+            <button type="button" class="day-chip" data-day="4">周四</button>
+            <button type="button" class="day-chip" data-day="5">周五</button>
+            <button type="button" class="day-chip" data-day="6">周六</button>
+            <button type="button" class="day-chip" data-day="0">周日</button>
+          </div>
+        </div>
+
+        <div class="field-block inline-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="enableLunchBreak" />
+            <span>扣除午休时段（午休暂停计薪）</span>
+          </label>
+        </div>
+
+        <div class="form-grid" id="lunchTimesRow">
+          <label class="field">
+            <span>午休开始</span>
+            <input type="time" id="lunchStartTime" />
+          </label>
+          <label class="field">
+            <span>午休结束</span>
+            <input type="time" id="lunchEndTime" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 2. 形象与音效 -->
+      <section class="panel" id="tab-media">
+        <div class="form-grid">
+          <label class="field">
+            <span>支出方称呼（默认：老板）</span>
+            <input type="text" id="bossName" maxlength="10" />
+          </label>
+          <label class="field">
+            <span>收入方称呼（默认：我）</span>
+            <input type="text" id="workerName" maxlength="10" />
+          </label>
+        </div>
+
+        <div class="file-row">
+          <div class="file-info">
+            <span class="file-title">老板自定义头像</span>
+            <span class="file-path" id="bossAvatarLabel">使用内置 Q 版卡通老板</span>
+          </div>
+          <div class="file-btns">
+            <button type="button" class="btn-secondary" id="btnPickBossAvatar">选择图片</button>
+            <button type="button" class="btn-ghost" id="btnClearBossAvatar">还原</button>
+          </div>
+        </div>
+
+        <div class="file-row">
+          <div class="file-info">
+            <span class="file-title">我的自定义头像</span>
+            <span class="file-path" id="workerAvatarLabel">使用内置 Q 版打工人</span>
+          </div>
+          <div class="file-btns">
+            <button type="button" class="btn-secondary" id="btnPickWorkerAvatar">选择图片</button>
+            <button type="button" class="btn-ghost" id="btnClearWorkerAvatar">还原</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="field-block">
+          <div class="inline-between">
+            <span>音效音量：<strong id="volumeLabel">75%</strong></span>
+            <label class="checkbox-label">
+              <input type="checkbox" id="muted" />
+              <span>静音模式</span>
+            </label>
+          </div>
+          <input type="range" id="volume" min="0" max="1" step="0.05" />
+        </div>
+
+        <div class="file-row">
+          <div class="file-info">
+            <span class="file-title">每分钟进账音效（玻璃杯当啷声）</span>
+            <span class="file-path" id="minuteSoundLabel">使用内置玻璃杯合成音效</span>
+          </div>
+          <div class="file-btns">
+            <button type="button" class="btn-secondary" id="btnPickMinuteSound">自定义音频</button>
+            <button type="button" class="btn-ghost" id="btnClearMinuteSound">还原</button>
+            <button type="button" class="btn-accent" id="btnTestMinute">试听</button>
+          </div>
+        </div>
+
+        <div class="file-row">
+          <div class="file-info">
+            <span class="file-title">里程碑欢呼音效（满百/满千触发）</span>
+            <span class="file-path" id="milestoneSoundLabel">使用内置欢呼合成音效</span>
+          </div>
+          <div class="file-btns">
+            <button type="button" class="btn-secondary" id="btnPickMilestoneSound">自定义音频</button>
+            <button type="button" class="btn-ghost" id="btnClearMilestoneSound">还原</button>
+            <button type="button" class="btn-accent" id="btnTestMilestone">试听</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>今日里程碑步长（元）</span>
+            <input type="number" id="dailyMilestoneStep" min="10" step="50" />
+          </label>
+          <label class="field">
+            <span>本月里程碑步长（元）</span>
+            <input type="number" id="monthlyMilestoneStep" min="100" step="500" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 3. 挂件交互 -->
+      <section class="panel" id="tab-widget">
+        <div class="field-block">
+          <label class="checkbox-label">
+            <input type="checkbox" id="alwaysOnTop" />
+            <span>挂件始终置顶显示</span>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>老板键快捷键（一键隐藏/显示挂件）</span>
+          <input type="text" id="bossKey" placeholder="例如 CommandOrControl+Shift+H" />
+          <small class="hint">支持 Electron 快捷键格式，如 CommandOrControl+Shift+H、Alt+Q 等</small>
+        </label>
+      </section>
+
+      <!-- 4. 插件扩展 -->
+      <section class="panel" id="tab-plugins">
+        <div class="plugin-toolbar">
+          <button type="button" class="btn-secondary" id="btnReloadPlugins">🔄 重载插件</button>
+          <button type="button" class="btn-secondary" id="btnOpenPluginsDir">📂 打开插件目录</button>
+        </div>
+        <p class="hint">将自定义 .js 插件放入插件目录即可扩展事件钩子（支持 onMinuteTick / onMilestone / onWorkStart 等）。</p>
+        <div class="plugin-list" id="pluginList"></div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span class="save-status" id="saveStatus">修改后自动保存并实时生效</span>
+      <button type="button" class="btn-primary" id="btnSave">保存配置</button>
+    </footer>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>
