@@ -211,15 +211,15 @@
             </select>
           </label>
           <label class="field">
-            <span>离开后自动缩回延迟（毫秒）</span>
-            <input type="number" id="retractDelayMs" min="400" max="10000" step="200" />
+            <span>无操作自动缩回延迟（毫秒，默认 15000）</span>
+            <input type="number" id="retractDelayMs" min="3000" max="300000" step="1000" />
           </label>
         </div>
 
         <div class="field-block">
           <label class="checkbox-label">
             <input type="checkbox" id="autoRetract" />
-            <span>鼠标离开挂件后自动顺着牵牛绳缩回小牛位置</span>
+            <span>长时间无操作后自动顺着牵牛绳缩回小牛位置（关闭则仅在点击 👁️ 或按老板键时隐藏）</span>
           </label>
         </div>
 

@@ -355,13 +355,13 @@ function animateWidgetSlide(expanding) {
 function scheduleAutoRetractIfNeeded() {
   clearTimeout(retractTimer);
   const cfg = configStore.getConfig();
-  if (!cfg.enableSpiderHide || !cfg.autoRetract || !isWidgetExpanded || isWidgetHovered) return;
+  if (!cfg.enableSpiderHide || !cfg.autoRetract || !isWidgetExpanded) return;
   // 如果设置窗口开着，不自动缩回以免打扰
   if (settingsWindow && !settingsWindow.isDestroyed()) return;
 
-  const delay = Math.max(400, Number(cfg.retractDelayMs) || 1500);
+  const delay = Math.max(3000, Number(cfg.retractDelayMs) || 15000);
   retractTimer = setTimeout(() => {
-    if (isWidgetExpanded && !isWidgetHovered && configStore.getConfig().enableSpiderHide) {
+    if (isWidgetExpanded && configStore.getConfig().enableSpiderHide) {
       animateWidgetSlide(false);
     }
   }, delay);
@@ -672,6 +672,12 @@ function setupIPC() {
     if (isWidgetHovered) {
       clearTimeout(retractTimer);
     } else {
+      scheduleAutoRetractIfNeeded();
+    }
+  });
+
+  ipcMain.on('widget:user-activity', () => {
+    if (isWidgetExpanded) {
       scheduleAutoRetractIfNeeded();
     }
   });

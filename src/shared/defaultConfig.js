@@ -34,8 +34,8 @@ const DEFAULT_CONFIG = {
   cowActionTheme: 'keyboard',   // 小牛桌面动画样式: 'keyboard' | 'farming' | 'writing' | 'bricklaying'
   anchorTriggerMode: 'dblclick_or_longpress', // 锚点触发弹出方式: 'dblclick_or_longpress' | 'dblclick' | 'longpress' | 'hover'
   slideMode: 'spring',          // 滑动方式: 'spring' | 'linear' | 'swing' | 'instant'
-  autoRetract: true,            // 鼠标离开挂件后自动缩回锚点
-  retractDelayMs: 1500,         // 自动缩回延迟（毫秒）
+  autoRetract: true,            // 长时间无操作后自动缩回小牛锚点
+  retractDelayMs: 15000,        // 无操作自动隐藏延迟（毫秒，默认 15 秒）
   anchorBounds: {
     x: null,
     y: null,

@@ -1721,6 +1721,18 @@
   elWidgetCard.addEventListener('mouseenter', () => window.niumaAPI.widgetHoverState(true));
   elWidgetCard.addEventListener('mouseleave', () => window.niumaAPI.widgetHoverState(false));
 
+  let lastActivityNotify = 0;
+  function notifyActivity() {
+    const now = Date.now();
+    if (now - lastActivityNotify > 500) {
+      lastActivityNotify = now;
+      window.niumaAPI.widgetUserActivity();
+    }
+  }
+  elWidgetCard.addEventListener('mousemove', notifyActivity);
+  elWidgetCard.addEventListener('mousedown', notifyActivity);
+  window.addEventListener('keydown', notifyActivity);
+
   elWidgetCard.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     window.niumaAPI.openSettings();

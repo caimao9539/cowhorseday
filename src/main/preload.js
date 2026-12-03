@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('niumaAPI', {
   anchorHoverExpand: () => ipcRenderer.send('anchor:hover-expand'),
   moveAnchorBy: (dx, dy) => ipcRenderer.send('anchor:move-by', { dx, dy }),
   widgetHoverState: (hovered) => ipcRenderer.send('widget:hover-state', hovered),
+  widgetUserActivity: () => ipcRenderer.send('widget:user-activity'),
   onWebLineUpdate: (cb) => {
     const handler = (_, data) => cb(data);
     ipcRenderer.on('web-overlay:update', handler);

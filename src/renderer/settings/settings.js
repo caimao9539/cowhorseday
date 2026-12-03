@@ -69,7 +69,7 @@
     el('anchorTriggerMode').value = cfg.anchorTriggerMode || 'dblclick_or_longpress';
     el('slideMode').value = cfg.slideMode || 'spring';
     el('autoRetract').checked = cfg.autoRetract !== false;
-    el('retractDelayMs').value = cfg.retractDelayMs ?? 1500;
+    el('retractDelayMs').value = cfg.retractDelayMs ?? 15000;
 
     updateRatePreview();
   }
@@ -102,7 +102,7 @@
       anchorTriggerMode: el('anchorTriggerMode').value || 'dblclick_or_longpress',
       slideMode: el('slideMode').value || 'spring',
       autoRetract: el('autoRetract').checked,
-      retractDelayMs: Math.max(400, Number(el('retractDelayMs').value) || 1500),
+      retractDelayMs: Math.max(3000, Number(el('retractDelayMs').value) || 15000),
     };
 
     const updated = await window.niumaAPI.updateConfig(partial);
