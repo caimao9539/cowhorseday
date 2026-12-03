@@ -65,6 +65,7 @@
     el('alwaysOnTop').checked = Boolean(cfg.alwaysOnTop);
     el('bossKey').value = cfg.bossKey || 'CommandOrControl+Shift+H';
     el('enableSpiderHide').checked = cfg.enableSpiderHide !== false;
+    el('anchorTriggerMode').value = cfg.anchorTriggerMode || 'dblclick_or_longpress';
     el('slideMode').value = cfg.slideMode || 'spring';
     el('autoRetract').checked = cfg.autoRetract !== false;
     el('retractDelayMs').value = cfg.retractDelayMs ?? 1500;
@@ -96,6 +97,7 @@
       alwaysOnTop: el('alwaysOnTop').checked,
       bossKey: el('bossKey').value.trim() || 'CommandOrControl+Shift+H',
       enableSpiderHide: el('enableSpiderHide').checked,
+      anchorTriggerMode: el('anchorTriggerMode').value || 'dblclick_or_longpress',
       slideMode: el('slideMode').value || 'spring',
       autoRetract: el('autoRetract').checked,
       retractDelayMs: Math.max(400, Number(el('retractDelayMs').value) || 1500),
@@ -157,7 +159,7 @@
     el(id).addEventListener('change', saveForm);
   });
 
-  ['bossName', 'workerName', 'muted', 'dailyMilestoneStep', 'monthlyMilestoneStep', 'alwaysOnTop', 'bossKey', 'enableSpiderHide', 'slideMode', 'autoRetract', 'retractDelayMs'].forEach((id) => {
+  ['bossName', 'workerName', 'muted', 'dailyMilestoneStep', 'monthlyMilestoneStep', 'alwaysOnTop', 'bossKey', 'enableSpiderHide', 'anchorTriggerMode', 'slideMode', 'autoRetract', 'retractDelayMs'].forEach((id) => {
     el(id).addEventListener('change', saveForm);
   });
 

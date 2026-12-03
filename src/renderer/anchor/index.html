@@ -15,6 +15,7 @@
       justify-content: center;
     }
     .anchor-orb {
+      position: relative;
       width: 28px;
       height: 28px;
       border-radius: 50%;
@@ -25,27 +26,71 @@
       align-items: center;
       justify-content: center;
       font-size: 14px;
-      opacity: 0.72;
-      cursor: grab;
-      -webkit-app-region: drag;
-      transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+      opacity: 0.74;
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
     .anchor-orb:hover {
       opacity: 1;
-      transform: scale(1.12);
+      transform: scale(1.1);
       border-color: #fde047;
       box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+    }
+    .anchor-orb.pressing {
+      transform: scale(0.92);
+      border-color: #ef4444;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
     }
   </style>
 </head>
 <body>
-  <div class="anchor-orb" id="anchorOrb" title="牛马一天（可拖拽到任意位置，悬停滑出挂件）">🕷️</div>
+  <div class="anchor-orb" id="anchorOrb" title="双击或长按左键弹出挂件，按住拖动可移动位置">🕷️</div>
 
   <script>
     const orb = document.getElementById('anchorOrb');
+    let triggerMode = 'dblclick_or_longpress';
+
     let hoverTimer = null;
+    let longPressTimer = null;
+    let isPointerDown = false;
+    let hasDragged = false;
+    let lastScreenX = 0;
+    let lastScreenY = 0;
+
+    function supportsHover() {
+      return triggerMode === 'hover';
+    }
+    function supportsDblClick() {
+      return triggerMode === 'dblclick' || triggerMode === 'dblclick_or_longpress';
+    }
+    function supportsLongPress() {
+      return triggerMode === 'longpress' || triggerMode === 'dblclick_or_longpress';
+    }
+
+    function updateTooltip() {
+      const map = {
+        dblclick_or_longpress: '双击或长按左键弹出挂件（按住拖动可移位）',
+        dblclick: '双击弹出挂件（按住拖动可移位）',
+        longpress: '长按左键弹出挂件（按住拖动可移位）',
+        hover: '鼠标悬停触达弹出挂件（按住拖动可移位）',
+      };
+      orb.title = map[triggerMode] || map.dblclick_or_longpress;
+    }
+
+    window.niumaAPI.getInitialState().then(({ config }) => {
+      triggerMode = config?.anchorTriggerMode || 'dblclick_or_longpress';
+      updateTooltip();
+    });
+
+    window.niumaAPI.onConfigUpdated((cfg) => {
+      if (cfg?.anchorTriggerMode) {
+        triggerMode = cfg.anchorTriggerMode;
+        updateTooltip();
+      }
+    });
 
     orb.addEventListener('mouseenter', () => {
+      if (!supportsHover() || isPointerDown) return;
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(() => {
         window.niumaAPI.anchorHoverExpand();
@@ -54,6 +99,52 @@
 
     orb.addEventListener('mouseleave', () => {
       clearTimeout(hoverTimer);
+    });
+
+    orb.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isPointerDown = true;
+      hasDragged = false;
+      lastScreenX = e.screenX;
+      lastScreenY = e.screenY;
+
+      clearTimeout(longPressTimer);
+      if (supportsLongPress()) {
+        orb.classList.add('pressing');
+        longPressTimer = setTimeout(() => {
+          if (isPointerDown && !hasDragged) {
+            orb.classList.remove('pressing');
+            window.niumaAPI.anchorHoverExpand();
+          }
+        }, 420);
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isPointerDown) return;
+      const dx = e.screenX - lastScreenX;
+      const dy = e.screenY - lastScreenY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+        hasDragged = true;
+        clearTimeout(longPressTimer);
+        orb.classList.remove('pressing');
+        lastScreenX = e.screenX;
+        lastScreenY = e.screenY;
+        window.niumaAPI.moveAnchorBy(dx, dy);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      isPointerDown = false;
+      clearTimeout(longPressTimer);
+      orb.classList.remove('pressing');
+    });
+
+    orb.addEventListener('dblclick', () => {
+      if (!supportsDblClick() || hasDragged) return;
+      clearTimeout(longPressTimer);
+      orb.classList.remove('pressing');
+      window.niumaAPI.anchorHoverExpand();
     });
   </script>
 </body>

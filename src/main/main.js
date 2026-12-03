@@ -89,6 +89,9 @@ function sendToWidget(channel, payload) {
 
 function sendToAllWindows(channel, payload) {
   sendToWidget(channel, payload);
+  if (anchorWindow && !anchorWindow.isDestroyed()) {
+    anchorWindow.webContents.send(channel, payload);
+  }
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.webContents.send(channel, payload);
   }
@@ -633,6 +636,14 @@ function setupIPC() {
     if (!isWidgetExpanded) {
       animateWidgetSlide(true);
     }
+  });
+
+  ipcMain.on('anchor:move-by', (_, { dx, dy }) => {
+    if (!anchorWindow || anchorWindow.isDestroyed()) return;
+    const [ax, ay] = anchorWindow.getPosition();
+    const nx = Math.round(ax + dx);
+    const ny = Math.round(ay + dy);
+    anchorWindow.setPosition(nx, ny);
   });
 
   ipcMain.on('widget:hover-state', (_, hovered) => {

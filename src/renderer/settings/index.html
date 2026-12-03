@@ -175,9 +175,19 @@
         <div class="field-block">
           <label class="checkbox-label">
             <input type="checkbox" id="enableSpiderHide" />
-            <span>启用「蜘蛛丝隐藏锚点」模式（可把 🕷️ 锚点拖到桌面任意位置，鼠标触达滑出到屏幕中间）</span>
+            <span>启用「蜘蛛丝隐藏锚点」模式（可把 🕷️ 锚点拖到桌面任意位置，按触发方式滑出到屏幕中间）</span>
           </label>
         </div>
+
+        <label class="field">
+          <span>蜘蛛锚点弹出挂件的触发方式</span>
+          <select id="anchorTriggerMode" class="select-input">
+            <option value="dblclick_or_longpress">🖱️ 双击或长按鼠标左键（推荐防误触）</option>
+            <option value="dblclick">👆 仅双击蜘蛛图标</option>
+            <option value="longpress">⏳ 仅长按鼠标左键</option>
+            <option value="hover">✨ 鼠标悬停触达即弹出</option>
+          </select>
+        </label>
 
         <div class="form-grid">
           <label class="field">

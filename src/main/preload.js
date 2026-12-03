@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('niumaAPI', {
 
   // 蜘蛛丝锚点与滑出控制
   anchorHoverExpand: () => ipcRenderer.send('anchor:hover-expand'),
+  moveAnchorBy: (dx, dy) => ipcRenderer.send('anchor:move-by', { dx, dy }),
   widgetHoverState: (hovered) => ipcRenderer.send('widget:hover-state', hovered),
   onWebLineUpdate: (cb) => {
     const handler = (_, data) => cb(data);
