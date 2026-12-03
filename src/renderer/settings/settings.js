@@ -238,10 +238,46 @@
   el('btnOpenPluginsDir').addEventListener('click', () => window.niumaAPI.openPluginsDir());
   el('btnSave').addEventListener('click', saveForm);
 
+  // 版本与自动更新
+  let latestUpdateInfo = null;
+  async function runCheckUpdate(silent = false) {
+    if (!silent) el('updateStatusText').textContent = '正在连接 GitHub 检查更新...';
+    const res = await window.niumaAPI.checkUpdate();
+    latestUpdateInfo = res;
+    if (!res.ok) {
+      el('updateStatusText').textContent = `检查失败: ${res.error}`;
+      return;
+    }
+    if (res.hasUpdate) {
+      el('updateStatusText').textContent = `🎉 发现新版本 v${res.latestVersion}（当前 v${res.currentVersion}）`;
+      el('btnApplyUpdate').style.display = res.canGitPull ? 'inline-block' : 'none';
+      el('btnOpenRelease').style.display = 'inline-block';
+    } else {
+      el('updateStatusText').textContent = `✅ 当前已是最新版本 v${res.currentVersion}`;
+      el('btnApplyUpdate').style.display = 'none';
+      el('btnOpenRelease').style.display = 'none';
+    }
+  }
+
+  el('btnCheckUpdate').addEventListener('click', () => runCheckUpdate(false));
+  el('btnApplyUpdate').addEventListener('click', async () => {
+    el('updateStatusText').textContent = '正在拉取最新代码，即将重启...';
+    const res = await window.niumaAPI.applyUpdate();
+    if (!res.ok) {
+      el('updateStatusText').textContent = `更新失败: ${res.error}`;
+    }
+  });
+  el('btnOpenRelease').addEventListener('click', () => {
+    if (latestUpdateInfo?.downloadUrl) {
+      window.niumaAPI.openExternalUrl(latestUpdateInfo.downloadUrl);
+    }
+  });
+
   window.niumaAPI.onConfigUpdated(renderForm);
 
   Promise.all([window.niumaAPI.getInitialState(), window.niumaAPI.getPlugins()]).then(([{ config: initCfg }, plugins]) => {
     renderForm(initCfg);
     renderPlugins(plugins);
+    runCheckUpdate(true);
   });
 })();

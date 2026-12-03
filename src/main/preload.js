@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('niumaAPI', {
   reloadPlugins: () => ipcRenderer.invoke('plugins:reload'),
   togglePlugin: (fileName, enabled) => ipcRenderer.invoke('plugins:toggle', { fileName, enabled }),
   openPluginsDir: () => ipcRenderer.invoke('plugins:open-dir'),
+  checkUpdate: () => ipcRenderer.invoke('app:check-update'),
+  applyUpdate: () => ipcRenderer.invoke('app:apply-update'),
+  openExternalUrl: (url) => ipcRenderer.invoke('app:open-url', url),
 
   // 配置与控制
   updateConfig: (partial) => ipcRenderer.invoke('config:update', partial),

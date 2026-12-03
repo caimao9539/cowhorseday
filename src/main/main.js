@@ -16,6 +16,7 @@ const fs = require('fs');
 const { ConfigStore } = require('./configStore');
 const { PluginManager } = require('./pluginManager');
 const { calculateSalarySnapshot } = require('../shared/salaryEngine');
+const { checkForUpdates, applyGitUpdate } = require('./updater');
 
 let widgetWindow = null;
 let anchorWindow = null;
@@ -459,6 +460,22 @@ function updateTrayMenu() {
         sendToWidget('widget:show-toast', '插件已重新加载');
       },
     },
+    {
+      label: `检查更新 (v${app.getVersion()})`,
+      click: async () => {
+        const res = await checkForUpdates(app.getVersion());
+        if (!res.ok) {
+          sendToWidget('widget:show-toast', `检查更新失败: ${res.error}`);
+          return;
+        }
+        if (res.hasUpdate) {
+          openSettingsWindow();
+          sendToWidget('widget:show-toast', `🎉 发现新版本 v${res.latestVersion}，可在设置中更新！`);
+        } else {
+          sendToWidget('widget:show-toast', `当前已是最新版本 v${res.currentVersion}`);
+        }
+      },
+    },
     { type: 'separator' },
     {
       label: '退出牛马一天',
@@ -701,6 +718,23 @@ function setupIPC() {
     fs.mkdirSync(userPluginDir, { recursive: true });
     shell.openPath(userPluginDir);
   });
+
+  ipcMain.handle('app:check-update', async () => checkForUpdates(app.getVersion()));
+  ipcMain.handle('app:apply-update', async () => {
+    const res = await applyGitUpdate();
+    if (res.ok) {
+      setTimeout(() => {
+        app.relaunch();
+        app.exit(0);
+      }, 600);
+    }
+    return res;
+  });
+  ipcMain.handle('app:open-url', (_, url) => {
+    if (url && typeof url === 'string' && url.startsWith('https://')) {
+      shell.openExternal(url);
+    }
+  });
 }
 
 app.whenReady().then(() => {
@@ -740,6 +774,20 @@ app.whenReady().then(() => {
   tickTimer = setInterval(() => {
     computeAndBroadcastTick(true);
   }, 1000);
+
+  // 启动后延迟 5 秒静默检查一次更新
+  setTimeout(async () => {
+    const res = await checkForUpdates(app.getVersion());
+    if (res.ok && res.hasUpdate) {
+      sendToWidget('widget:show-toast', `🎉 发现新版本 v${res.latestVersion}，打开设置可一键更新`);
+      if (Notification.isSupported()) {
+        new Notification({
+          title: '牛马一天发现新版本',
+          body: `最新版本 v${res.latestVersion} 已发布（当前 v${res.currentVersion}），打开设置即可更新！`,
+        }).show();
+      }
+    }
+  }, 5000);
 });
 
 app.on('will-quit', () => {
