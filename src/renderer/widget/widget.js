@@ -45,6 +45,9 @@
   const flyingWeapons = [];
   const lightningBolts = [];
   const impactFlashes = [];
+  const bullets = [];
+  const heavyProjectiles = [];
+  const explosions = [];
 
   let bossShakeTimer = 0;
   let jarBounceTimer = 0;
@@ -492,6 +495,165 @@
     // 老板开心吐出一波大金币雨
     spawnCoinAnimation({ count: 8, label: '额外赏赐!', isMilestone: true });
     window.niumaAPI.reportBossAction('reward', 1);
+  }
+
+  // ==================== 重火力军火库（手枪/机关枪/迫击炮/原子弹/东风导弹） ====================
+
+  function applyHeavyDamage(dmg, labelColor = '#f87171', isHuge = false) {
+    if (bossState.koTimer > 0) return;
+    bossState.hpBarTimer = 7.0;
+    bossState.bruiseTimer = 6.5;
+    bossState.hp = Math.max(0, bossState.hp - dmg);
+
+    floatingTexts.push({
+      x: BOSS_BASE_X + 18 + (Math.random() - 0.5) * 24,
+      y: 34,
+      text: isHuge ? `💥 -${dmg}!` : `-${dmg}!`,
+      life: 0,
+      maxLife: isHuge ? 1.4 : 0.85,
+      color: labelColor,
+      fontSize: isHuge ? 17 : 13,
+    });
+
+    if (bossState.hp <= 0) {
+      triggerBossKO();
+    }
+  }
+
+  function spawnExplosion(x, y, type = 'normal') {
+    if (type === 'nuke') {
+      finisherState.flashAlpha = 0.95;
+      triggerCardEffect('shake-heavy');
+      explosions.push({ x, y, life: 0, maxLife: 1.5, type: 'nuke' });
+      for (let i = 0; i < 36; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 80 + Math.random() * 190;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 60,
+          life: 0,
+          maxLife: 0.7 + Math.random() * 0.5,
+          size: 4,
+          color: i % 3 === 0 ? '#fef08a' : i % 3 === 1 ? '#f97316' : '#ef4444',
+        });
+      }
+    } else {
+      triggerCardEffect('shake-heavy');
+      explosions.push({ x, y, life: 0, maxLife: 0.75, type });
+      const count = type === 'missile' ? 28 : 18;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 150;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 40,
+          life: 0,
+          maxLife: 0.45 + Math.random() * 0.35,
+          size: 3.2,
+          color: i % 2 === 0 ? '#f97316' : '#fde047',
+        });
+      }
+    }
+  }
+
+  function fireHeavyWeapon(weaponType) {
+    if (finisherState.active) return;
+    if (bossState.koTimer > 0) {
+      floatingTexts.push({
+        x: BOSS_BASE_X + 16,
+        y: 36,
+        text: 'KO 晕倒中...',
+        life: 0,
+        maxLife: 0.7,
+        color: '#9ca3af',
+        fontSize: 11,
+      });
+      return;
+    }
+
+    bossState.hpBarTimer = 7.0;
+    bossState.bruiseTimer = 6.5;
+
+    if (weaponType === 'pistol') {
+      audioManager.play('pistol');
+      for (let i = 0; i < 3; i++) {
+        bullets.push({
+          delay: i * 0.13,
+          sx: WORKER_X - 18,
+          sy: WORKER_Y - 2,
+          tx: BOSS_BASE_X + 8,
+          ty: BOSS_BASE_Y + (Math.random() - 0.5) * 14,
+          t: 0,
+          duration: 0.09,
+          dmg: 650,
+        });
+      }
+    } else if (weaponType === 'machinegun') {
+      audioManager.play('machinegun');
+      for (let i = 0; i < 14; i++) {
+        bullets.push({
+          delay: i * 0.065,
+          sx: WORKER_X - 20,
+          sy: WORKER_Y + (Math.random() - 0.5) * 10,
+          tx: BOSS_BASE_X + 8,
+          ty: BOSS_BASE_Y + (Math.random() - 0.5) * 22,
+          t: 0,
+          duration: 0.075,
+          dmg: 280,
+        });
+      }
+    } else if (weaponType === 'mortar') {
+      audioManager.play('mortar');
+      heavyProjectiles.push({
+        type: 'mortar',
+        emoji: '💣',
+        label: '',
+        sx: WORKER_X - 16,
+        sy: WORKER_Y - 6,
+        tx: BOSS_BASE_X,
+        ty: BOSS_BASE_Y + 6,
+        arcHeight: 58,
+        t: 0,
+        duration: 0.44,
+        dmg: 2800,
+      });
+    } else if (weaponType === 'nuke') {
+      audioManager.play('nuke');
+      showToast('☢️ 警告：战术核打击已锁定老板！');
+      heavyProjectiles.push({
+        type: 'nuke',
+        emoji: '☢️',
+        label: '核弹降临',
+        sx: BOSS_BASE_X,
+        sy: -24,
+        tx: BOSS_BASE_X,
+        ty: BOSS_BASE_Y + 4,
+        arcHeight: 0,
+        t: 0,
+        duration: 0.55,
+        dmg: 99999,
+      });
+    } else if (weaponType === 'missile') {
+      audioManager.play('missile');
+      showToast('🚀 东风导弹 DF-41 精准制导中！');
+      heavyProjectiles.push({
+        type: 'missile',
+        emoji: '🚀',
+        label: 'DF-41',
+        sx: W + 20,
+        sy: -16,
+        tx: BOSS_BASE_X + 4,
+        ty: BOSS_BASE_Y,
+        arcHeight: 0,
+        t: 0,
+        duration: 0.46,
+        dmg: 99999,
+      });
+    }
+
+    window.niumaAPI.reportBossAction(weaponType, 1);
   }
 
   // ==================== 角色与舞台绘制 ====================
@@ -1029,6 +1191,10 @@
       }
     }
 
+    if (!finisherState.active && finisherState.flashAlpha > 0) {
+      finisherState.flashAlpha = Math.max(0, finisherState.flashAlpha - rawDt * 2.5);
+    }
+
     for (let i = finisherState.trails.length - 1; i >= 0; i--) {
       finisherState.trails[i].alpha -= rawDt * 2.2;
       if (finisherState.trails[i].alpha <= 0) finisherState.trails.splice(i, 1);
@@ -1227,6 +1393,134 @@
       ctx.restore();
     }
 
+    // 5.5 手枪/机关枪高速子弹
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      if (b.delay > 0) {
+        b.delay -= dt;
+        continue;
+      }
+      b.t += dt / b.duration;
+      if (b.t >= 1) {
+        bossState.vx = -160 - Math.random() * 80;
+        bossState.vy = (Math.random() - 0.5) * 140;
+        triggerCardEffect('shake-heavy');
+        impactFlashes.push({
+          x: b.tx, y: b.ty, life: 0, maxLife: 0.14, color: '#fde047',
+        });
+        applyHeavyDamage(b.dmg, '#fbbf24', false);
+        bullets.splice(i, 1);
+        continue;
+      }
+      const bx = b.sx + (b.tx - b.sx) * b.t;
+      const by = b.sy + (b.ty - b.sy) * b.t;
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(bx + 14, by);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5.6 迫击炮 / 原子弹 / 东风导弹
+    for (let i = heavyProjectiles.length - 1; i >= 0; i--) {
+      const hp = heavyProjectiles[i];
+      hp.t += dt / hp.duration;
+      if (hp.t >= 1) {
+        bossState.vx = -300;
+        bossState.vy = -120;
+        spawnExplosion(hp.tx, hp.ty, hp.type);
+        applyHeavyDamage(hp.dmg, '#fde047', true);
+        heavyProjectiles.splice(i, 1);
+        continue;
+      }
+      const p = hp.t;
+      const px = hp.sx + (hp.tx - hp.sx) * p;
+      const py = hp.sy + (hp.ty - hp.sy) * p - Math.sin(p * Math.PI) * hp.arcHeight;
+
+      // 尾焰烟雾粒子
+      particles.push({
+        x: px + (hp.type === 'missile' ? 10 : 0),
+        y: py - 6,
+        vx: (Math.random() - 0.5) * 30,
+        vy: -20 - Math.random() * 20,
+        life: 0,
+        maxLife: 0.25,
+        size: hp.type === 'nuke' ? 3 : 4,
+        color: hp.type === 'missile' ? '#f97316' : '#cbd5e1',
+      });
+
+      ctx.save();
+      ctx.translate(px, py);
+      if (hp.type === 'missile') ctx.rotate(-2.55);
+      ctx.font = hp.type === 'mortar' ? '26px sans-serif' : '34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hp.emoji, 0, 0);
+      ctx.restore();
+
+      if (hp.label) {
+        ctx.save();
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 10px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(hp.label, px, py - 20);
+        ctx.restore();
+      }
+    }
+
+    // 5.7 爆炸火球与核爆蘑菇云
+    for (let i = explosions.length - 1; i >= 0; i--) {
+      const ex = explosions[i];
+      ex.life += rawDt;
+      if (ex.life >= ex.maxLife) {
+        explosions.splice(i, 1);
+        continue;
+      }
+      const p = ex.life / ex.maxLife;
+      ctx.save();
+      if (ex.type === 'nuke') {
+        const alpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+        ctx.globalAlpha = alpha;
+        // 蘑菇云柱子
+        const stemH = Math.min(54, p * 120);
+        ctx.fillStyle = '#f97316';
+        roundRect(ctx, ex.x - 10, ex.y - stemH, 20, stemH + 10, 6);
+        ctx.fill();
+        // 蘑菇云顶盖
+        const capR = 16 + Math.min(28, p * 55);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y - stemH, capR, 0, Math.PI * 2);
+        ctx.arc(ex.x - capR * 0.55, ex.y - stemH + 6, capR * 0.65, 0, Math.PI * 2);
+        ctx.arc(ex.x + capR * 0.55, ex.y - stemH + 6, capR * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+        // 顶部白亮核心
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y - stemH - 4, capR * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const r = (ex.type === 'missile' ? 48 : 34) * Math.sin(p * Math.PI * 0.85);
+        ctx.globalAlpha = 1 - p;
+        const grad = ctx.createRadialGradient(ex.x, ex.y, 2, ex.x, ex.y, Math.max(4, r));
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.5, '#f97316');
+        grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, Math.max(4, r), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // 6. 飞行金币
     for (let i = flyingCoins.length - 1; i >= 0; i--) {
       const c = flyingCoins[i];
@@ -1392,8 +1686,15 @@
     elBtnOvertime.classList.toggle('active', Boolean(snap.overtimeMode));
   }
 
-  // 老板热点互动：直接点击触发胖揍，点击气泡按钮触发对应动作
+  // 老板热点互动：直接点击触发胖揍，点击气泡按钮或军火库触发对应动作
   elBossHotspot.addEventListener('click', (e) => {
+    const arsenalItem = e.target.closest('.arsenal-item');
+    if (arsenalItem) {
+      e.stopPropagation();
+      fireHeavyWeapon(arsenalItem.dataset.weapon);
+      return;
+    }
+
     const actBtn = e.target.closest('.boss-act-btn');
     if (actBtn) {
       e.stopPropagation();
@@ -1401,6 +1702,10 @@
       if (action === 'punch') performPunchBoss();
       else if (action === 'curse') performCurseBoss();
       else if (action === 'reward') performRewardBoss();
+      else if (action === 'random-heavy') {
+        const pool = ['pistol', 'machinegun', 'mortar', 'nuke', 'missile'];
+        fireHeavyWeapon(pool[Math.floor(Math.random() * pool.length)]);
+      }
       return;
     }
     performPunchBoss();

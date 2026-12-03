@@ -56,9 +56,121 @@ class AudioManager {
       this.playKoSound();
     } else if (type === 'slowmo') {
       this.playSlowMoChargeSound();
+    } else if (type === 'pistol') {
+      this.playPistolSound();
+    } else if (type === 'machinegun') {
+      this.playMachineGunSound();
+    } else if (type === 'mortar') {
+      this.playMortarSound();
+    } else if (type === 'nuke') {
+      this.playNukeSound();
+    } else if (type === 'missile') {
+      this.playMissileSound();
     } else {
       this.playGlassClink();
     }
+  }
+
+  /**
+   * 合成：手枪清脆三连点射
+   */
+  playPistolSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+    [0, 0.13, 0.26].forEach((offset) => {
+      this._triggerNoiseBurst(ctx, now + offset, 0.09, 3200, 0.45 * this.volume);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(65, now + offset + 0.08);
+      gain.gain.setValueAtTime(0.32 * this.volume, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.1);
+    });
+  }
+
+  /**
+   * 合成：机关枪哒哒哒高速扫射
+   */
+  playMachineGunSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+    for (let i = 0; i < 14; i++) {
+      const t = now + i * 0.065;
+      this._triggerNoiseBurst(ctx, t, 0.045, 2600, 0.36 * this.volume);
+    }
+  }
+
+  /**
+   * 合成：迫击炮呼啸 + 轰炸
+   */
+  playMortarSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+    // 炮弹呼啸下降音
+    const whistle = ctx.createOscillator();
+    const wGain = ctx.createGain();
+    whistle.type = 'sine';
+    whistle.frequency.setValueAtTime(950, now);
+    whistle.frequency.exponentialRampToValueAtTime(220, now + 0.42);
+    wGain.gain.setValueAtTime(0.14 * this.volume, now);
+    wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+    whistle.connect(wGain);
+    wGain.connect(ctx.destination);
+    whistle.start(now);
+    whistle.stop(now + 0.45);
+
+    // 落地大爆炸
+    this._triggerNoiseBurst(ctx, now + 0.42, 0.5, 480, 0.65 * this.volume);
+  }
+
+  /**
+   * 合成：原子弹警报 + 惊天核爆震荡波
+   */
+  playNukeSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+    // 防空警报短鸣
+    const siren = ctx.createOscillator();
+    const sGain = ctx.createGain();
+    siren.type = 'sawtooth';
+    siren.frequency.setValueAtTime(520, now);
+    siren.frequency.linearRampToValueAtTime(780, now + 0.25);
+    siren.frequency.linearRampToValueAtTime(480, now + 0.5);
+    sGain.gain.setValueAtTime(0.15 * this.volume, now);
+    sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    siren.connect(sGain);
+    sGain.connect(ctx.destination);
+    siren.start(now);
+    siren.stop(now + 0.56);
+
+    // 0.55s 核爆超重低音震荡
+    this._triggerNoiseBurst(ctx, now + 0.55, 1.35, 320, 0.85 * this.volume);
+  }
+
+  /**
+   * 合成：东风导弹俯冲呼啸 + 猛烈爆破
+   */
+  playMissileSound() {
+    const ctx = this._ensureContext();
+    const now = ctx.currentTime;
+    const jet = ctx.createOscillator();
+    const jGain = ctx.createGain();
+    jet.type = 'sawtooth';
+    jet.frequency.setValueAtTime(1600, now);
+    jet.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+    jGain.gain.setValueAtTime(0.18 * this.volume, now);
+    jGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    jet.connect(jGain);
+    jGain.connect(ctx.destination);
+    jet.start(now);
+    jet.stop(now + 0.5);
+
+    this._triggerNoiseBurst(ctx, now + 0.45, 0.85, 420, 0.78 * this.volume);
   }
 
   /**
