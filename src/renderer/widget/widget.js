@@ -1223,9 +1223,9 @@
       if (bossState.koTimer === 0) {
         rollNewBossHp();
         floatingTexts.push({
-          x: BOSS_BASE_X + 20,
+          x: BOSS_BASE_X + 24,
           y: 34,
-          text: '💼 新老板空降!',
+          text: '💪 老板又站起来了!',
           life: 0,
           maxLife: 1.4,
           color: '#38bdf8',
