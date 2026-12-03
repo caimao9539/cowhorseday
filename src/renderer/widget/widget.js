@@ -309,6 +309,18 @@
     bossState.bruiseTimer = 6.5;
     bossState.hpBarTimer = 6.5;
 
+    // 胖揍随机集成重火力军火库（连击越高越容易掏出大杀器）
+    const roll = Math.random();
+    if ((bossState.combo >= 8 && roll < 0.16) || roll < 0.04) {
+      fireHeavyWeapon(Math.random() < 0.5 ? 'nuke' : 'missile');
+      return;
+    }
+    if (roll < 0.24) {
+      const gunPool = ['pistol', 'machinegun', 'mortar'];
+      fireHeavyWeapon(gunPool[Math.floor(Math.random() * gunPool.length)]);
+      return;
+    }
+
     const weapon = PUNCH_WEAPONS[Math.floor(Math.random() * PUNCH_WEAPONS.length)];
     const baseDmg = weapon.heavy ? 480 + Math.random() * 380 : 180 + Math.random() * 240;
     const dmg = Math.round(baseDmg * (1 + Math.min(2, bossState.combo * 0.08)));
@@ -1686,15 +1698,8 @@
     elBtnOvertime.classList.toggle('active', Boolean(snap.overtimeMode));
   }
 
-  // 老板热点互动：直接点击触发胖揍，点击气泡按钮或军火库触发对应动作
+  // 老板热点互动：直接点击触发胖揍，点击气泡按钮触发对应动作
   elBossHotspot.addEventListener('click', (e) => {
-    const arsenalItem = e.target.closest('.arsenal-item');
-    if (arsenalItem) {
-      e.stopPropagation();
-      fireHeavyWeapon(arsenalItem.dataset.weapon);
-      return;
-    }
-
     const actBtn = e.target.closest('.boss-act-btn');
     if (actBtn) {
       e.stopPropagation();
@@ -1702,10 +1707,6 @@
       if (action === 'punch') performPunchBoss();
       else if (action === 'curse') performCurseBoss();
       else if (action === 'reward') performRewardBoss();
-      else if (action === 'random-heavy') {
-        const pool = ['pistol', 'machinegun', 'mortar', 'nuke', 'missile'];
-        fireHeavyWeapon(pool[Math.floor(Math.random() * pool.length)]);
-      }
       return;
     }
     performPunchBoss();

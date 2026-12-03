@@ -226,55 +226,6 @@ html, body {
   background: #d97706;
 }
 
-.boss-act-btn.arsenal:hover {
-  background: #b91c1c;
-}
-
-/* 军火库子菜单 */
-.arsenal-wrap {
-  position: relative;
-  display: inline-flex;
-}
-
-.arsenal-menu {
-  position: absolute;
-  left: 0;
-  top: 100%;
-  margin-top: 4px;
-  display: none;
-  flex-direction: column;
-  gap: 3px;
-  padding: 5px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.96);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
-  z-index: 30;
-  white-space: nowrap;
-}
-
-.arsenal-wrap:hover .arsenal-menu {
-  display: flex;
-}
-
-.arsenal-item {
-  border: none;
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #f3f4f6;
-  background: rgba(255, 255, 255, 0.08);
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.12s ease, transform 0.1s ease;
-}
-
-.arsenal-item:hover {
-  background: #dc2626;
-  transform: translateX(2px);
-}
-
 /* 全卡片联动夸张特效 */
 @keyframes cardShakeHeavy {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
