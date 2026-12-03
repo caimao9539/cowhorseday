@@ -169,6 +169,38 @@
           <input type="text" id="bossKey" placeholder="例如 CommandOrControl+Shift+H" />
           <small class="hint">支持 Electron 快捷键格式，如 CommandOrControl+Shift+H、Alt+Q 等</small>
         </label>
+
+        <hr class="divider" />
+
+        <div class="field-block">
+          <label class="checkbox-label">
+            <input type="checkbox" id="enableSpiderHide" />
+            <span>启用「蜘蛛丝隐藏锚点」模式（可把 🕷️ 锚点拖到桌面任意位置，鼠标触达滑出到屏幕中间）</span>
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>滑出到屏幕中间的动画方式</span>
+            <select id="slideMode" class="select-input">
+              <option value="spring">🕷️ 弹性垂降 (Spring Bounce)</option>
+              <option value="linear">💨 丝滑直线 (Smooth Ease)</option>
+              <option value="swing">🌀 弧线荡秋千 (Swing Arc)</option>
+              <option value="instant">⚡ 极速瞬现 (Instant Pop)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>离开后自动缩回延迟（毫秒）</span>
+            <input type="number" id="retractDelayMs" min="400" max="10000" step="200" />
+          </label>
+        </div>
+
+        <div class="field-block">
+          <label class="checkbox-label">
+            <input type="checkbox" id="autoRetract" />
+            <span>鼠标离开挂件后自动顺着蜘蛛丝缩回锚点</span>
+          </label>
+        </div>
       </section>
 
       <!-- 4. 插件扩展 -->

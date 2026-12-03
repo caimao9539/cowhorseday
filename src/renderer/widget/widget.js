@@ -1718,7 +1718,10 @@
   elBtnSettings.addEventListener('click', () => window.niumaAPI.openSettings());
   elBtnHide.addEventListener('click', () => window.niumaAPI.hideWidget());
 
-  document.getElementById('widgetCard').addEventListener('contextmenu', (e) => {
+  elWidgetCard.addEventListener('mouseenter', () => window.niumaAPI.widgetHoverState(true));
+  elWidgetCard.addEventListener('mouseleave', () => window.niumaAPI.widgetHoverState(false));
+
+  elWidgetCard.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     window.niumaAPI.openSettings();
   });

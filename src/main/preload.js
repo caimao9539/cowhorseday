@@ -18,6 +18,15 @@ contextBridge.exposeInMainWorld('niumaAPI', {
   testAnimation: (type) => ipcRenderer.invoke('widget:test-animation', type),
   reportBossAction: (action, combo) => ipcRenderer.invoke('widget:boss-action', { action, combo }),
 
+  // 蜘蛛丝锚点与滑出控制
+  anchorHoverExpand: () => ipcRenderer.send('anchor:hover-expand'),
+  widgetHoverState: (hovered) => ipcRenderer.send('widget:hover-state', hovered),
+  onWebLineUpdate: (cb) => {
+    const handler = (_, data) => cb(data);
+    ipcRenderer.on('web-overlay:update', handler);
+    return () => ipcRenderer.off('web-overlay:update', handler);
+  },
+
   // 主进程推送事件监听
   onSnapshot: (cb) => {
     const handler = (_, data) => cb(data);

@@ -18,6 +18,8 @@ const { PluginManager } = require('./pluginManager');
 const { calculateSalarySnapshot } = require('../shared/salaryEngine');
 
 let widgetWindow = null;
+let anchorWindow = null;
+let webOverlayWindow = null;
 let settingsWindow = null;
 let tray = null;
 let configStore = null;
@@ -26,6 +28,15 @@ let tickTimer = null;
 let latestSnapshot = null;
 let lastMinuteKey = null;
 let lastEarningState = null;
+
+// 蜘蛛丝滑出/缩回状态
+const WIDGET_W = 380;
+const WIDGET_H = 260;
+const ANCHOR_SIZE = 36;
+let isWidgetExpanded = false;
+let isWidgetHovered = false;
+let slideAnimTimer = null;
+let retractTimer = null;
 
 /**
  * 生成 16x16 金币样式的托盘图标（BGRA 像素格式，避免外部图标文件缺失）
@@ -83,22 +94,135 @@ function sendToAllWindows(channel, payload) {
   }
 }
 
+function getAnchorCenter() {
+  if (anchorWindow && !anchorWindow.isDestroyed()) {
+    const [ax, ay] = anchorWindow.getPosition();
+    return { x: ax + ANCHOR_SIZE / 2, y: ay + ANCHOR_SIZE / 2 };
+  }
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { x: wx, y: wy, width: workW } = primaryDisplay.workArea;
+  return { x: wx + workW - 36, y: wy + 80 };
+}
+
+function getScreenCenterTarget() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { x: wx, y: wy, width: workW, height: workH } = primaryDisplay.workArea;
+  return {
+    x: wx + Math.round((workW - WIDGET_W) / 2),
+    y: wy + Math.round((workH - WIDGET_H) / 2),
+  };
+}
+
+function sendWebLineUpdate(visible, swingOffset = 0) {
+  if (!webOverlayWindow || webOverlayWindow.isDestroyed()) return;
+  if (!visible || !widgetWindow || widgetWindow.isDestroyed()) {
+    webOverlayWindow.webContents.send('web-overlay:update', { visible: false });
+    return;
+  }
+  const from = getAnchorCenter();
+  const [wx, wy] = widgetWindow.getPosition();
+  const to = { x: wx + WIDGET_W / 2, y: wy + 8 };
+  webOverlayWindow.webContents.send('web-overlay:update', {
+    visible: true,
+    from,
+    to,
+    swingOffset,
+  });
+}
+
+function createAnchorWindow() {
+  const cfg = configStore.getConfig();
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { x: wx, y: wy, width: workW } = primaryDisplay.workArea;
+  const defaultX = wx + workW - ANCHOR_SIZE - 16;
+  const defaultY = wy + 120;
+
+  const x = Number.isFinite(cfg.anchorBounds?.x) ? cfg.anchorBounds.x : defaultX;
+  const y = Number.isFinite(cfg.anchorBounds?.y) ? cfg.anchorBounds.y : defaultY;
+
+  anchorWindow = new BrowserWindow({
+    width: ANCHOR_SIZE,
+    height: ANCHOR_SIZE,
+    x,
+    y,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    hasShadow: false,
+    show: Boolean(cfg.enableSpiderHide),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  anchorWindow.loadFile(path.join(__dirname, '../renderer/anchor/index.html'));
+
+  let moveTimeout = null;
+  anchorWindow.on('moved', () => {
+    if (isWidgetExpanded) sendWebLineUpdate(true);
+    clearTimeout(moveTimeout);
+    moveTimeout = setTimeout(() => {
+      if (!anchorWindow || anchorWindow.isDestroyed()) return;
+      const [nx, ny] = anchorWindow.getPosition();
+      configStore.updateConfig({ anchorBounds: { x: nx, y: ny } });
+    }, 250);
+  });
+
+  anchorWindow.on('closed', () => {
+    anchorWindow = null;
+  });
+}
+
+function createWebOverlayWindow() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { x, y, width, height } = primaryDisplay.workArea;
+
+  webOverlayWindow = new BrowserWindow({
+    x,
+    y,
+    width,
+    height,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    focusable: false,
+    hasShadow: false,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  webOverlayWindow.setIgnoreMouseEvents(true, { forward: true });
+  webOverlayWindow.loadFile(path.join(__dirname, '../renderer/web-overlay/index.html'));
+
+  webOverlayWindow.on('closed', () => {
+    webOverlayWindow = null;
+  });
+}
+
 function createWidgetWindow() {
   const cfg = configStore.getConfig();
   const primaryDisplay = screen.getPrimaryDisplay();
   const { width: workW, height: workH } = primaryDisplay.workAreaSize;
 
-  const winW = 380;
-  const winH = 260;
-  const defaultX = workW - winW - 28;
-  const defaultY = workH - winH - 28;
+  const defaultX = workW - WIDGET_W - 28;
+  const defaultY = workH - WIDGET_H - 28;
 
   const x = Number.isFinite(cfg.widgetBounds?.x) ? cfg.widgetBounds.x : defaultX;
   const y = Number.isFinite(cfg.widgetBounds?.y) ? cfg.widgetBounds.y : defaultY;
 
   widgetWindow = new BrowserWindow({
-    width: winW,
-    height: winH,
+    width: WIDGET_W,
+    height: WIDGET_H,
     x,
     y,
     transparent: true,
@@ -107,6 +231,7 @@ function createWidgetWindow() {
     alwaysOnTop: Boolean(cfg.alwaysOnTop),
     skipTaskbar: true,
     hasShadow: false,
+    show: !cfg.enableSpiderHide,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -118,17 +243,123 @@ function createWidgetWindow() {
 
   let moveTimeout = null;
   widgetWindow.on('moved', () => {
+    if (isWidgetExpanded && configStore.getConfig().enableSpiderHide) {
+      sendWebLineUpdate(true);
+    }
     clearTimeout(moveTimeout);
     moveTimeout = setTimeout(() => {
       if (!widgetWindow || widgetWindow.isDestroyed()) return;
-      const [nx, ny] = widgetWindow.getPosition();
-      configStore.updateConfig({ widgetBounds: { x: nx, y: ny } });
+      if (!configStore.getConfig().enableSpiderHide) {
+        const [nx, ny] = widgetWindow.getPosition();
+        configStore.updateConfig({ widgetBounds: { x: nx, y: ny } });
+      }
     }, 300);
   });
 
   widgetWindow.on('closed', () => {
     widgetWindow = null;
   });
+}
+
+function easeSlideProgress(t, mode) {
+  if (mode === 'spring') {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  if (mode === 'swing') {
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
+  // linear / smooth easeOutCubic
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function animateWidgetSlide(expanding) {
+  if (!widgetWindow || widgetWindow.isDestroyed()) return;
+  clearInterval(slideAnimTimer);
+  clearTimeout(retractTimer);
+
+  const cfg = configStore.getConfig();
+  const mode = cfg.slideMode || 'spring';
+  const anchorCenter = getAnchorCenter();
+  const anchorStart = {
+    x: Math.round(anchorCenter.x - WIDGET_W / 2),
+    y: Math.round(anchorCenter.y - 12),
+  };
+  const screenCenter = getScreenCenterTarget();
+
+  const [curX, curY] = widgetWindow.getPosition();
+  const from = expanding ? anchorStart : { x: curX, y: curY };
+  const to = expanding ? screenCenter : anchorStart;
+
+  if (expanding) {
+    isWidgetExpanded = true;
+    widgetWindow.setPosition(from.x, from.y);
+    if (webOverlayWindow && !webOverlayWindow.isDestroyed()) {
+      webOverlayWindow.showInactive();
+    }
+    widgetWindow.show();
+    widgetWindow.focus();
+  }
+
+  const duration = mode === 'instant' ? 70 : mode === 'spring' ? 480 : 380;
+  const startTime = Date.now();
+
+  slideAnimTimer = setInterval(() => {
+    if (!widgetWindow || widgetWindow.isDestroyed()) {
+      clearInterval(slideAnimTimer);
+      return;
+    }
+
+    const elapsed = Date.now() - startTime;
+    const rawT = Math.min(1, elapsed / duration);
+    const eased = easeSlideProgress(rawT, mode);
+
+    let nx = from.x + (to.x - from.x) * eased;
+    let ny = from.y + (to.y - from.y) * eased;
+    let swingOffset = 0;
+
+    if (mode === 'swing') {
+      const arc = Math.sin(rawT * Math.PI) * 85;
+      ny += arc;
+      swingOffset = Math.sin(rawT * Math.PI) * 28;
+    }
+
+    widgetWindow.setPosition(Math.round(nx), Math.round(ny));
+    sendWebLineUpdate(true, swingOffset);
+
+    if (rawT >= 1) {
+      clearInterval(slideAnimTimer);
+      slideAnimTimer = null;
+      if (!expanding) {
+        isWidgetExpanded = false;
+        widgetWindow.hide();
+        sendWebLineUpdate(false);
+        if (webOverlayWindow && !webOverlayWindow.isDestroyed()) {
+          webOverlayWindow.hide();
+        }
+      } else {
+        sendWebLineUpdate(true, 0);
+        scheduleAutoRetractIfNeeded();
+      }
+      updateTrayMenu();
+    }
+  }, 16);
+}
+
+function scheduleAutoRetractIfNeeded() {
+  clearTimeout(retractTimer);
+  const cfg = configStore.getConfig();
+  if (!cfg.enableSpiderHide || !cfg.autoRetract || !isWidgetExpanded || isWidgetHovered) return;
+  // 如果设置窗口开着，不自动缩回以免打扰
+  if (settingsWindow && !settingsWindow.isDestroyed()) return;
+
+  const delay = Math.max(400, Number(cfg.retractDelayMs) || 1500);
+  retractTimer = setTimeout(() => {
+    if (isWidgetExpanded && !isWidgetHovered && configStore.getConfig().enableSpiderHide) {
+      animateWidgetSlide(false);
+    }
+  }, delay);
 }
 
 function openSettingsWindow() {
@@ -160,6 +391,11 @@ function openSettingsWindow() {
 function toggleWidgetVisibility() {
   if (!widgetWindow || widgetWindow.isDestroyed()) {
     createWidgetWindow();
+    return;
+  }
+  const cfg = configStore.getConfig();
+  if (cfg.enableSpiderHide) {
+    animateWidgetSlide(!isWidgetExpanded);
     return;
   }
   if (widgetWindow.isVisible()) {
@@ -346,6 +582,22 @@ function setupIPC() {
     if (prev.bossKey !== updated.bossKey) {
       registerBossKey();
     }
+    if (prev.enableSpiderHide !== updated.enableSpiderHide) {
+      if (updated.enableSpiderHide) {
+        if (anchorWindow && !anchorWindow.isDestroyed()) anchorWindow.showInactive();
+        isWidgetExpanded = false;
+        if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.hide();
+        sendWebLineUpdate(false);
+        if (webOverlayWindow && !webOverlayWindow.isDestroyed()) webOverlayWindow.hide();
+      } else {
+        clearTimeout(retractTimer);
+        clearInterval(slideAnimTimer);
+        if (anchorWindow && !anchorWindow.isDestroyed()) anchorWindow.hide();
+        sendWebLineUpdate(false);
+        if (webOverlayWindow && !webOverlayWindow.isDestroyed()) webOverlayWindow.hide();
+        if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.show();
+      }
+    }
 
     sendToAllWindows('config:updated', updated);
     computeAndBroadcastTick(false);
@@ -374,6 +626,22 @@ function setupIPC() {
       isMilestone,
     });
     sendToWidget('widget:play-sound', isMilestone ? 'milestone' : 'minute');
+  });
+
+  ipcMain.on('anchor:hover-expand', () => {
+    if (!configStore.getConfig().enableSpiderHide) return;
+    if (!isWidgetExpanded) {
+      animateWidgetSlide(true);
+    }
+  });
+
+  ipcMain.on('widget:hover-state', (_, hovered) => {
+    isWidgetHovered = Boolean(hovered);
+    if (isWidgetHovered) {
+      clearTimeout(retractTimer);
+    } else {
+      scheduleAutoRetractIfNeeded();
+    }
   });
 
   ipcMain.handle('widget:boss-action', (_, { action, combo }) => {
@@ -441,6 +709,8 @@ app.whenReady().then(() => {
   });
 
   setupIPC();
+  createWebOverlayWindow();
+  createAnchorWindow();
   createWidgetWindow();
 
   tray = new Tray(createTrayIcon());

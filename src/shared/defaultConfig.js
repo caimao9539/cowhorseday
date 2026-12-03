@@ -30,6 +30,14 @@ const DEFAULT_CONFIG = {
   // 挂件窗口与交互
   alwaysOnTop: true,            // 窗口置顶
   bossKey: 'CommandOrControl+Shift+H', // 老板键（一键隐藏/显示）
+  enableSpiderHide: true,       // 启用蜘蛛丝锚点隐藏模式（隐藏到桌面任意位置，触达滑出到屏幕中间）
+  slideMode: 'spring',          // 滑动方式: 'spring' | 'linear' | 'swing' | 'instant'
+  autoRetract: true,            // 鼠标离开挂件后自动缩回锚点
+  retractDelayMs: 1500,         // 自动缩回延迟（毫秒）
+  anchorBounds: {
+    x: null,
+    y: null,
+  },
   widgetBounds: {
     x: null,
     y: null,

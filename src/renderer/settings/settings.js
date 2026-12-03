@@ -64,6 +64,10 @@
 
     el('alwaysOnTop').checked = Boolean(cfg.alwaysOnTop);
     el('bossKey').value = cfg.bossKey || 'CommandOrControl+Shift+H';
+    el('enableSpiderHide').checked = cfg.enableSpiderHide !== false;
+    el('slideMode').value = cfg.slideMode || 'spring';
+    el('autoRetract').checked = cfg.autoRetract !== false;
+    el('retractDelayMs').value = cfg.retractDelayMs ?? 1500;
 
     updateRatePreview();
   }
@@ -91,6 +95,10 @@
       monthlyMilestoneStep: Math.max(10, Number(el('monthlyMilestoneStep').value) || 1000),
       alwaysOnTop: el('alwaysOnTop').checked,
       bossKey: el('bossKey').value.trim() || 'CommandOrControl+Shift+H',
+      enableSpiderHide: el('enableSpiderHide').checked,
+      slideMode: el('slideMode').value || 'spring',
+      autoRetract: el('autoRetract').checked,
+      retractDelayMs: Math.max(400, Number(el('retractDelayMs').value) || 1500),
     };
 
     const updated = await window.niumaAPI.updateConfig(partial);
@@ -149,7 +157,7 @@
     el(id).addEventListener('change', saveForm);
   });
 
-  ['bossName', 'workerName', 'muted', 'dailyMilestoneStep', 'monthlyMilestoneStep', 'alwaysOnTop', 'bossKey'].forEach((id) => {
+  ['bossName', 'workerName', 'muted', 'dailyMilestoneStep', 'monthlyMilestoneStep', 'alwaysOnTop', 'bossKey', 'enableSpiderHide', 'slideMode', 'autoRetract', 'retractDelayMs'].forEach((id) => {
     el(id).addEventListener('change', saveForm);
   });
 

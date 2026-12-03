@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>蜘蛛丝连接层</title>
+  <style>
+    * { margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="webCanvas"></canvas>
+  <script>
+    const canvas = document.getElementById('webCanvas');
+    const ctx = canvas.getContext('2d');
+    let state = { visible: false, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, swingOffset: 0 };
+    let time = 0;
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    window.niumaAPI.onWebLineUpdate((data) => {
+      state = data || { visible: false };
+    });
+
+    function draw() {
+      time += 0.05;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      if (state.visible && state.from && state.to) {
+        const { x: x1, y: y1 } = state.from;
+        const { x: x2, y: y2 } = state.to;
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+
+        if (dist > 6) {
+          // 计算物理悬垂控制点（带轻微摆动）
+          const mx = (x1 + x2) / 2 + (state.swingOffset || 0) + Math.sin(time * 2.5) * 2.2;
+          const sag = Math.min(36, dist * 0.08);
+          const my = (y1 + y2) / 2 + sag;
+
+          ctx.save();
+          // 外层柔光丝线
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(mx, my, x2, y2);
+          ctx.stroke();
+
+          // 内层主蜘蛛丝（晶莹银白带微金）
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.88)';
+          ctx.lineWidth = 1.4;
+          ctx.shadowColor = 'rgba(253, 224, 71, 0.55)';
+          ctx.shadowBlur = 5;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(mx, my, x2, y2);
+          ctx.stroke();
+
+          // 丝线上的小露珠高光点
+          for (const t of [0.25, 0.5, 0.75]) {
+            const px = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2;
+            const py = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 挂件连接点小丝结
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(x2, y2, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
