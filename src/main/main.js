@@ -29,10 +29,11 @@ let latestSnapshot = null;
 let lastMinuteKey = null;
 let lastEarningState = null;
 
-// 蜘蛛丝滑出/缩回状态
+// 牵牛绳滑出/缩回状态
 const WIDGET_W = 380;
 const WIDGET_H = 260;
-const ANCHOR_SIZE = 36;
+const ANCHOR_W = 148;
+const ANCHOR_H = 44;
 let isWidgetExpanded = false;
 let isWidgetHovered = false;
 let slideAnimTimer = null;
@@ -100,11 +101,11 @@ function sendToAllWindows(channel, payload) {
 function getAnchorCenter() {
   if (anchorWindow && !anchorWindow.isDestroyed()) {
     const [ax, ay] = anchorWindow.getPosition();
-    return { x: ax + ANCHOR_SIZE / 2, y: ay + ANCHOR_SIZE / 2 };
+    return { x: ax + 22, y: ay + ANCHOR_H / 2 };
   }
   const primaryDisplay = screen.getPrimaryDisplay();
   const { x: wx, y: wy, width: workW } = primaryDisplay.workArea;
-  return { x: wx + workW - 36, y: wy + 80 };
+  return { x: wx + workW - 90, y: wy + 80 };
 }
 
 function getScreenCenterTarget() {
@@ -137,15 +138,15 @@ function createAnchorWindow() {
   const cfg = configStore.getConfig();
   const primaryDisplay = screen.getPrimaryDisplay();
   const { x: wx, y: wy, width: workW } = primaryDisplay.workArea;
-  const defaultX = wx + workW - ANCHOR_SIZE - 16;
-  const defaultY = wy + 120;
+  const defaultX = wx + workW - ANCHOR_W - 18;
+  const defaultY = wy + 100;
 
   const x = Number.isFinite(cfg.anchorBounds?.x) ? cfg.anchorBounds.x : defaultX;
   const y = Number.isFinite(cfg.anchorBounds?.y) ? cfg.anchorBounds.y : defaultY;
 
   anchorWindow = new BrowserWindow({
-    width: ANCHOR_SIZE,
-    height: ANCHOR_SIZE,
+    width: ANCHOR_W,
+    height: ANCHOR_H,
     x,
     y,
     transparent: true,
@@ -507,8 +508,11 @@ function computeAndBroadcastTick(advanceSecond = true) {
   }
   lastEarningState = snap.isEarning;
 
-  // 推送给挂件刷新显示
+  // 推送给挂件和迷你牛牛锚点刷新显示
   sendToWidget('salary:snapshot', snap);
+  if (anchorWindow && !anchorWindow.isDestroyed()) {
+    anchorWindow.webContents.send('salary:snapshot', snap);
+  }
   pluginManager.emit('onSecondTick', snap);
 
   // 每分钟整点（第 0 秒）触发抛金币动画与玻璃杯音效

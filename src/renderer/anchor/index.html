@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>牛马一天 - 隐藏锚点</title>
+  <title>牛马一天 - 小牛桌面图标</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body {
@@ -10,44 +10,85 @@
       height: 100%;
       background: transparent;
       overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .anchor-orb {
-      position: relative;
+    .cow-pill {
+      width: 142px;
+      height: 38px;
+      padding: 0 9px 0 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(22, 26, 38, 0.9), rgba(14, 17, 26, 0.94));
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      opacity: 0.88;
+      transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .cow-pill:hover {
+      opacity: 1;
+      transform: scale(1.03);
+      border-color: #fde047;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
+    }
+    .cow-pill.pressing {
+      transform: scale(0.95);
+      border-color: #ef4444;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
+    }
+    .cow-avatar {
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, rgba(40, 46, 66, 0.92), rgba(15, 18, 28, 0.95));
-      border: 1.5px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
-      opacity: 0.74;
-      cursor: pointer;
-      transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      font-size: 16px;
+      flex-shrink: 0;
     }
-    .anchor-orb:hover {
-      opacity: 1;
-      transform: scale(1.1);
-      border-color: #fde047;
-      box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+    .cow-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      line-height: 1.15;
     }
-    .anchor-orb.pressing {
-      transform: scale(0.92);
-      border-color: #ef4444;
-      box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
+    .today-val {
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #fde047;
+      white-space: nowrap;
+    }
+    .minute-val {
+      font-size: 10px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #d1d5db;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
-  <div class="anchor-orb" id="anchorOrb" title="双击或长按左键弹出挂件，按住拖动可移动位置">🕷️</div>
+  <div class="cow-pill" id="anchorOrb" title="双击或长按左键弹出挂件（按住拖动可移位）">
+    <div class="cow-avatar">🐮</div>
+    <div class="cow-info">
+      <div class="today-val" id="todayVal">¥0.00</div>
+      <div class="minute-val" id="minuteVal">¥0.00/分</div>
+    </div>
+  </div>
 
   <script>
     const orb = document.getElementById('anchorOrb');
+    const elTodayVal = document.getElementById('todayVal');
+    const elMinuteVal = document.getElementById('minuteVal');
     let triggerMode = 'dblclick_or_longpress';
 
     let hoverTimer = null;
@@ -56,6 +97,15 @@
     let hasDragged = false;
     let lastScreenX = 0;
     let lastScreenY = 0;
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      elTodayVal.textContent = `¥${Number(snap.todayEarned || 0).toLocaleString('zh-CN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+      elMinuteVal.textContent = `¥${Number(snap.perMinute || 0).toFixed(2)}/分`;
+    }
 
     function supportsHover() {
       return triggerMode === 'hover';
@@ -77,11 +127,13 @@
       orb.title = map[triggerMode] || map.dblclick_or_longpress;
     }
 
-    window.niumaAPI.getInitialState().then(({ config }) => {
+    window.niumaAPI.getInitialState().then(({ config, snapshot }) => {
       triggerMode = config?.anchorTriggerMode || 'dblclick_or_longpress';
       updateTooltip();
+      applySnapshot(snapshot);
     });
 
+    window.niumaAPI.onSnapshot(applySnapshot);
     window.niumaAPI.onConfigUpdated((cfg) => {
       if (cfg?.anchorTriggerMode) {
         triggerMode = cfg.anchorTriggerMode;

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>蜘蛛丝连接层</title>
+  <title>牵牛绳连接层</title>
   <style>
     * { margin: 0; padding: 0; }
     html, body {
@@ -49,46 +49,52 @@
         const dist = Math.hypot(x2 - x1, y2 - y1);
 
         if (dist > 6) {
-          // 计算物理悬垂控制点（带轻微摆动）
-          const mx = (x1 + x2) / 2 + (state.swingOffset || 0) + Math.sin(time * 2.5) * 2.2;
-          const sag = Math.min(36, dist * 0.08);
+          // 物理悬垂控制点（带轻微摆动，像自然下垂的牵牛绳）
+          const mx = (x1 + x2) / 2 + (state.swingOffset || 0) + Math.sin(time * 2.2) * 2.4;
+          const sag = Math.min(44, dist * 0.11);
           const my = (y1 + y2) / 2 + sag;
 
           ctx.save();
-          // 外层柔光丝线
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-          ctx.lineWidth = 3.2;
+          // 1. 牵牛绳阴影与外层粗麻绳底色
+          ctx.strokeStyle = 'rgba(120, 53, 15, 0.9)';
+          ctx.lineWidth = 4.6;
           ctx.lineCap = 'round';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowBlur = 4;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.quadraticCurveTo(mx, my, x2, y2);
           ctx.stroke();
 
-          // 内层主蜘蛛丝（晶莹银白带微金）
-          ctx.strokeStyle = 'rgba(248, 250, 252, 0.88)';
-          ctx.lineWidth = 1.4;
-          ctx.shadowColor = 'rgba(253, 224, 71, 0.55)';
-          ctx.shadowBlur = 5;
+          // 2. 麻绳主体暖棕色
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 3.0;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.quadraticCurveTo(mx, my, x2, y2);
           ctx.stroke();
 
-          // 丝线上的小露珠高光点
-          for (const t of [0.25, 0.5, 0.75]) {
-            const px = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2;
-            const py = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2;
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          // 3. 麻绳编织绞合纹理（虚线高光）
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.72)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(mx, my, x2, y2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 4. 牵牛绳两端的绳结与金色铜环
+          for (const pt of [{ x: x1, y: y1 }, { x: x2, y: y2 }]) {
+            ctx.fillStyle = '#92400e';
             ctx.beginPath();
-            ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2);
             ctx.fill();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
           }
-
-          // 挂件连接点小丝结
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath();
-          ctx.arc(x2, y2, 3, 0, Math.PI * 2);
-          ctx.fill();
           ctx.restore();
         }
       }
